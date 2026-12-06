@@ -54,7 +54,10 @@
                     <div class="dt-length">
                         <label>
                             {{ 'performance.filter.page_size'|trans }}
-                            <select id="pageSize">
+                            <select id="pageSize"
+                                    data-controller="ui--select2"
+                                    data-ui--select2-allow-clear-value="false"
+                                    data-ui--select2-minimum-results-for-search-value="-1">
                                 <option>25</option>
                                 <option selected>50</option>
                                 <option>100</option>
