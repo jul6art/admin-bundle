@@ -76,6 +76,19 @@ final class RolePermissionTest extends AbstractFunctionalTestCase
         self::assertFalse($this->row('ROLE_USER', 'user:read')?->isGranted(), 'Unticked: a refusal kept, never a removed row.');
     }
 
+    public function testSavingLeavesTheCodesTheGridDoesNotOfferAlone(): void
+    {
+        $this->grid();
+        $this->signIn(new Member('root@example.test', ['ROLE_SUPER_ADMIN']));
+        $this->store()->grantToRole('ROLE_USER', 'audit:read', null);
+        $this->entityManager->flush();
+
+        // audit:read is in the catalog but not in the grid: never posted, it must not read as unticked.
+        $this->save(['ROLE_ADMIN' => PermissionCatalog::DEFAULTS['ROLE_ADMIN'], 'ROLE_USER' => ['user:read']]);
+
+        self::assertEqualsCanonicalizing(['user:read', 'audit:read'], $this->store()->grantedForRoles(['ROLE_USER']));
+    }
+
     public function testAForgedTokenChangesNothing(): void
     {
         $this->grid();

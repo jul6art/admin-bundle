@@ -88,7 +88,9 @@ final class RolePermissionController extends AbstractController
             $ticked = $submitted[$role] ?? [];
             $wanted[$role] = \is_array($ticked) ? array_values(array_map(strval(...), array_keys($ticked))) : [];
         }
-        $this->apply($wanted, forgedIsDenied: true);
+        // ⚠️ Only the codes the grid offers: a code of the catalog that `grouped()` leaves out is never posted, and
+        // reading its absence as « unticked » would take it from every role at the first save.
+        $this->apply($wanted, forgedIsDenied: true, codes: $this->gridCodes());
         $this->addFlash('success', 'permission.flash.saved');
 
         return $this->redirectToRoute($this->indexRoute);
@@ -111,7 +113,7 @@ final class RolePermissionController extends AbstractController
         foreach ($this->roles as $role) {
             $wanted[$role] = $defaults[$role] ?? [];
         }
-        $this->apply($wanted, forgedIsDenied: false);
+        $this->apply($wanted, forgedIsDenied: false, codes: $this->catalog->all());
         $this->addFlash('success', 'permission.flash.reset');
 
         return $this->redirectToRoute($this->indexRoute);
@@ -119,15 +121,16 @@ final class RolePermissionController extends AbstractController
 
     /**
      * @param array<string, list<string>> $wanted role → the codes it should hold
+     * @param list<string>                $codes  the codes this write decides; every other one keeps what it holds
      */
-    private function apply(array $wanted, bool $forgedIsDenied): void
+    private function apply(array $wanted, bool $forgedIsDenied, array $codes): void
     {
         $tenant = $this->tenant();
         if ($this->escalationGuard) {
             $granted = $this->store->grantedMatrix($this->roles, $tenant);
             $changeable = $this->changeable();
             foreach ($this->roles as $role) {
-                foreach ($this->catalog->all() as $code) {
+                foreach ($codes as $code) {
                     $want = \in_array($code, $wanted[$role] ?? [], true);
                     $has = \in_array($code, $granted[$role] ?? [], true);
                     if ($want === $has || ($changeable[$role][$code] ?? false)) {
@@ -142,7 +145,7 @@ final class RolePermissionController extends AbstractController
             }
         }
 
-        $this->store->saveRoleGrid($this->roles, $this->catalog->all(), $wanted, $tenant);
+        $this->store->saveRoleGrid($this->roles, $codes, $wanted, $tenant);
         $this->entityManager->flush();
     }
 
@@ -164,6 +167,23 @@ final class RolePermissionController extends AbstractController
         }
 
         return $changeable;
+    }
+
+    /**
+     * The codes the grid shows — `grouped()`, flattened —, the only ones a save may decide.
+     *
+     * @return list<string>
+     */
+    private function gridCodes(): array
+    {
+        $codes = [];
+        foreach ($this->catalog->grouped() as $group) {
+            foreach ($group as $code) {
+                $codes[] = $code;
+            }
+        }
+
+        return array_values(array_unique($codes));
     }
 
     /**
