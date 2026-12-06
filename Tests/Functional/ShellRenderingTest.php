@@ -653,6 +653,10 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('name="appearance[fontScale]"', $html);
         self::assertStringContainsString('name="appearance[highContrast]"', $html);
         self::assertStringNotContainsString('<select', $html);
+        // Each swatch is named for a screen reader (the tooltip only serves the mouse), and the save button carries
+        // the floppy disk of every other form (audit of 2026-12-06).
+        self::assertMatchesRegularExpression('/<span class="sr-only">[^<]+<\/span>\s*<span class="block w-9 h-9 rounded-full/', $html);
+        self::assertStringContainsString('<i class="fa-solid fa-floppy-disk"></i>', $html);
     }
 
     public function testTheMercureMetaTagsAppearOnlyWhenConfigured(): void

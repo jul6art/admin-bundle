@@ -69,6 +69,8 @@
                             {% for choice in form.accent %}
                                 <label class="cursor-pointer" data-controller="ui--tooltip" data-ui--tooltip-text-value="{{ choice.vars.label|trans }}">
                                     {{ form_widget(choice, {attr: {class: 'sr-only peer'}}) }}
+                                    {# The swatch's name for a screen reader: the tooltip is for the mouse only. #}
+                                    <span class="sr-only">{{ choice.vars.label|trans }}</span>
                                     <span class="block w-9 h-9 rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-white dark:ring-offset-slate-800 transition peer-checked:ring-slate-400 dark:peer-checked:ring-slate-300 peer-focus-visible:ring-slate-400"
                                           style="background-color: {{ swatch[choice.vars.value]|default('#64748b') }}"></span>
                                 </label>
@@ -119,7 +121,7 @@
                 </fieldset>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn-primary">{{ 'action.save'|trans({}, 'messages') }}</button>
+                    <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> {{ 'action.save'|trans({}, 'messages') }}</button>
                 </div>
             {{ form_end(form) }}
         </div>
