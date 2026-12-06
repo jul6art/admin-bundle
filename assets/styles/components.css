@@ -469,8 +469,10 @@
         @apply flex flex-wrap items-center gap-3 border-t border-slate-200 dark:border-slate-700 pt-5;
     }
 
+    /* The new password and its confirmation are two rows of the form like any other: the same 20 px as
+       `.form-grid` between them (audit of 2026-12-06 — 12 px here, 20 px around, read as a misalignment). */
     .password-repeat-grid {
-        @apply grid grid-cols-1 gap-3;
+        @apply grid grid-cols-1 gap-5;
     }
 
     .role-choice-grid {
