@@ -8,10 +8,12 @@ import { Controller } from '@hotwired/stimulus';
  * instance is independent; nesting them composes a 2-level menu.
  *
  * Open-state logic on `connect()`:
- *   1. Has the section been manually toggled by the user before? Use that
- *      value (read from localStorage, scoped to the section's key).
- *   2. Otherwise, is this section the one that holds the currently active
- *      page? (`data-ui--sidebar-section-active-value="true"`) → open.
+ *   1. Is this section the one that holds the currently active page?
+ *      (`data-ui--sidebar-section-active-value="true"`) → open, always (1.50):
+ *      a group folded once stayed folded on every visit, its page shown and
+ *      its entry hidden. Folding it stays possible for the visit.
+ *   2. Otherwise, has the section been manually toggled by the user before?
+ *      Use that value (read from localStorage, scoped to the section's key).
  *   3. Otherwise → closed.
  *
  * Storage key: `sidebar.section.<key>` so different sections persist
@@ -39,7 +41,7 @@ export default class extends Controller {
     connect() {
         // Resolve initial open state via the priority chain documented above.
         const stored = this._readStored();
-        this._open = (null !== stored) ? stored : this.activeValue;
+        this._open = this.activeValue || (null !== stored ? stored : false);
         this._render();
     }
 
