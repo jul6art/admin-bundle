@@ -6,7 +6,10 @@ namespace Jul6Art\AdminBundle\Tests\Fixtures\Acl;
 
 use Jul6Art\AclBundle\Contract\PermissionCatalogInterface;
 
-/** The tests' product: the grid's own permissions, the accounts', and one code for the super admin alone. */
+/**
+ * The tests' product: the grid's own permissions, the accounts', one code for the super admin alone, and one code
+ * the grid does not offer at all (`audit:read`) — in the catalog, absent from `grouped()`.
+ */
 final class PermissionCatalog implements PermissionCatalogInterface
 {
     public const array DEFAULTS = [
@@ -17,7 +20,7 @@ final class PermissionCatalog implements PermissionCatalogInterface
     #[\Override]
     public function all(): array
     {
-        return ['permission:read', 'permission:update', 'user:read', 'user:update', 'invoice:cancel'];
+        return ['permission:read', 'permission:update', 'user:read', 'user:update', 'invoice:cancel', 'audit:read'];
     }
 
     #[\Override]
