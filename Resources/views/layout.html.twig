@@ -194,7 +194,8 @@
                             {# Le profileur : une route vide masque le lien, et c'est ainsi qu'il
                                ne paraît qu'en développement — le projet ne remplit
                                `admin.routes.performance` que `when@dev`. #}
-                            {% if admin_route('performance') %}
+                            {# …et seulement pour le rôle que l'écran demande (`admin.performance_role`, 1.50) : un lien vers un 403 n'est pas un lien. #}
+                            {% if admin_route('performance') and admin_performance_allowed() %}
                                 {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('performance'), icon: 'fa-solid fa-gauge-high', label: 'nav.performance'|trans }) }}
                             {% endif %}
 

@@ -34,6 +34,7 @@ final class PerformanceController extends AbstractController
         private readonly PerformanceStoreInterface $store,
         private readonly DashboardViewBuilder $viewBuilder,
         private readonly PerformanceExporter $exporter,
+        private readonly string $role = '',
     ) {
     }
 
@@ -41,6 +42,8 @@ final class PerformanceController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function dashboard(): Response
     {
+        $this->denyUnlessAllowed();
+
         return $this->render('@Admin/performance/dashboard.html.twig', $this->viewBuilder->build());
     }
 
@@ -48,6 +51,8 @@ final class PerformanceController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function export(string $format): StreamedResponse
     {
+        $this->denyUnlessAllowed();
+
         // En flux : le store d'une journée de trafic ne tient pas forcément en mémoire, et c'est
         // précisément quand il est gros qu'on veut l'exporter.
         $response = new StreamedResponse(fn () => $this->exporter->stream($this->store->listAll(), $format));
@@ -61,8 +66,18 @@ final class PerformanceController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function clear(): RedirectResponse
     {
+        $this->denyUnlessAllowed();
+
         $this->store->clear();
 
         return $this->redirectToRoute('admin_performance_dashboard');
+    }
+
+    /** The role `admin.performance_role` asks of the account (1.50) — the same one that shows the link. */
+    private function denyUnlessAllowed(): void
+    {
+        if ('' !== $this->role) {
+            $this->denyAccessUnlessGranted($this->role);
+        }
     }
 }

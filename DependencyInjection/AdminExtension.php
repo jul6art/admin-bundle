@@ -170,6 +170,8 @@ class AdminExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('admin.user_guide.route', self::asString($guide['route'] ?? null, ''));
         $container->setParameter('admin.user_guide.url', self::asString($guide['url'] ?? null, ''));
 
+        $container->setParameter('admin.performance_role', self::asString($config['performance_role'] ?? null, ''));
+
         $login = \is_array($config['login'] ?? null) ? $config['login'] : [];
         $container->setParameter('admin.login.remember_me_default', true === ($login['remember_me_default'] ?? false));
 

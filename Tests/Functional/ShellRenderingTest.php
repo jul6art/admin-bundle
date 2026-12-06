@@ -466,6 +466,24 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * ⚠️ **The profiler link follows its role** (1.50): the account menu offered « Performance » to every account in
+     * development, and the screen answered 403 to the ones the application keeps out. `admin.performance_role` gates
+     * both the link and the screen; empty, every signed-in account sees them, as before.
+     */
+    public function testThePerformanceLinkFollowsItsRole(): void
+    {
+        $user = new Account()->setEmail('a@b.test')->setFullName('A B');
+        $routes = ['routes' => ['performance' => 'admin_widget_index']];
+
+        self::assertStringContainsString('fa-gauge-high', $this->render('@Admin/layout.html.twig', self::BRANDING + $routes, user: $user));
+        self::assertStringNotContainsString('fa-gauge-high', $this->render('@Admin/layout.html.twig', self::BRANDING + $routes + ['performance_role' => 'ROLE_SUPER_ADMIN'], user: $user), 'Un lien vers un 403.');
+        self::assertStringContainsString('fa-gauge-high', $this->render('@Admin/layout.html.twig', self::BRANDING + $routes + ['performance_role' => 'ROLE_USER'], user: $user));
+
+        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/Controller/PerformanceController.php');
+        self::assertSame(3, substr_count($source, '$this->denyUnlessAllowed();'), 'Chaque action de l\'écran doit tenir le même rôle que son lien.');
+    }
+
+    /**
      * ⚠️ Toute clé de `admin.routes` doit atteindre Twig.
      *
      * La table est reconstituée à la main dans `Resources/config/twig.yaml`, une ligne par clé :

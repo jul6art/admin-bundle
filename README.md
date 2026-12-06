@@ -91,7 +91,11 @@ when@dev:
     admin:
         routes:
             performance: admin_performance_dashboard   # empty elsewhere ⇒ no link in the menu
+        performance_role: ROLE_SUPER_ADMIN             # 1.50 — the link AND the screen; empty ⇒ every signed-in account
 ```
+
+When customers sign in to the same shell, set `performance_role`: without it the account menu offers every account a
+link the application's own access rules answer with a 403.
 
 ⚠️ The route **names** must keep the `admin_performance_` prefix: that is what
 `core.performance.ignored_route_prefix` excludes from collection. Rename them and the dashboard

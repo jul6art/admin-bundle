@@ -102,6 +102,7 @@ final class ConfigurationTest extends TestCase
         self::assertSame([
             'enabled' => true,
             'base_template' => '@Admin/base.html.twig',
+            'performance_role' => '',
             'layout_template' => '@Admin/layout.html.twig',
             'branding' => [
                 'name' => 'Admin',
