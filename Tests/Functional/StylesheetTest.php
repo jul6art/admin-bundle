@@ -194,6 +194,19 @@ final class StylesheetTest extends TestCase
      * Il mesurait 44 × 38, et on aurait pu le relever LUI — corrigeant l'écran regardé, laissant
      * tous les autres.
      */
+    /**
+     * ⚠️ **Un champ désactivé ne se lit pas comme un champ éditable** (1.50) : même fond blanc, même texte, il invitait
+     * à une saisie que le navigateur refusait sans rien dire — le code d'un plan, verrouillé une fois créé.
+     */
+    public function testADisabledOrReadonlyFieldIsDrawnAsSuch(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/\.form-control:disabled,\s*\.form-control\[readonly\] \{\s*@apply [^;]*\bbg-slate-100\b[^;]*\bdark:bg-slate-900\/60\b[^;]*\btext-slate-500\b[^;]*\bcursor-not-allowed\b/',
+            self::components(),
+            'Un champ désactivé doit avoir son fond, sa couleur de texte et son curseur.',
+        );
+    }
+
     public function testTheFieldsCarryTheSameTouchTargetAsTheButtons(): void
     {
         $css = self::components();
