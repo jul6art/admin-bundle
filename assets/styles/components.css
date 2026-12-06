@@ -379,6 +379,14 @@
         @apply w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:border-transparent focus:ring-2 focus:ring-accent-500;
     }
 
+    /* ⚠️ **A disabled or read-only field reads as one** (1.50): drawn like an editable field — same white, same ink —
+     * it invited a typing the browser then refused without a word (a code locked once created). Written after
+     * `.form-control` so it wins at equal specificity. The grey text keeps 4.5:1 on its background in both themes. */
+    .form-control:disabled,
+    .form-control[readonly] {
+        @apply bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 cursor-not-allowed;
+    }
+
     /* ⚠️ **iOS ZOOME sur tout champ de moins de 16 px**, à chaque mise au point — comportement
      * natif de Safari, pas un réglage. `.form-control` est en `text-sm` (14 px), donc chaque
      * champ de `/app` et `/admin` faisait sauter la page et laissait l'utilisateur à un niveau de
