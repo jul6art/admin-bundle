@@ -11,6 +11,7 @@ use Jul6Art\AdminBundle\Navigation\NavigationBuilder;
 use Jul6Art\AdminBundle\Navigation\NavSection;
 use Jul6Art\AdminBundle\Ui\Branding;
 use Jul6Art\CoreBundle\Security\CspNonce;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Twig\Attribute\AsTwigFunction;
 
@@ -39,6 +40,8 @@ final readonly class AdminUiExtension
         private string $userGuideUrl = '',
         private ?CspNonce $cspNonce = null,
         private bool $rememberMeDefault = false,
+        private string $performanceRole = '',
+        private ?AuthorizationCheckerInterface $authorization = null,
     ) {
     }
 
@@ -145,6 +148,21 @@ final readonly class AdminUiExtension
         $value = $this->routes[$key] ?? '';
 
         return \is_string($value) ? $value : '';
+    }
+
+    /**
+     * Whether the current account may open the profiler screen (`admin.performance_role`, 1.50) — the same role the
+     * screen asks. Empty: every signed-in account. Read through the authorization checker, which the shell does not
+     * require: without it, a role that cannot be checked shows no link.
+     */
+    #[AsTwigFunction(name: 'admin_performance_allowed')]
+    public function performanceAllowed(): bool
+    {
+        if ('' === $this->performanceRole) {
+            return true;
+        }
+
+        return true === $this->authorization?->isGranted($this->performanceRole);
     }
 
     /**
