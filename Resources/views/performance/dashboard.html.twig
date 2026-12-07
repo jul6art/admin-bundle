@@ -1,7 +1,8 @@
 {% extends admin_layout_template() %}
 {% trans_default_domain 'performance' %}
 
-{% block title %}{{ 'performance.dashboard.title'|trans }}{% endblock %}
+{# The product's name in the tab, like every page of the shell (cegeta, audit of 2026-12-06). #}
+{% block title %}{{ 'performance.dashboard.title'|trans }} · {{ admin_branding().name }}{% endblock %}
 {% block container_class %}max-w-full{% endblock %}
 
 {% block content %}
