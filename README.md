@@ -502,6 +502,21 @@ export { default } from '@jul6art/admin-bundle/controllers/decimal_controller';
 > quantity field shows "89.00". `DecimalController.parse()` is static and public, for controllers
 > that read a possibly-formatted value (line totals).
 
+#### A unit chosen in the same form (`form--unit-from`, 1.52)
+
+ui-bundle's `CustomCountType` (≥ 2.8) attaches `form--unit-from` when given `unit_from`: a count
+whose unit — kilometres, hours, cycles — is picked in another field of the same form. This
+controller writes the label of that field's chosen option into the add-on, at load and on every
+change, and hides the add-on while nothing is chosen.
+
+```js
+// assets/controllers/form/unit-from_controller.js — the path gives the identifier `form--unit-from`
+export { default } from '@jul6art/admin-bundle/controllers/unit-from_controller';
+```
+
+> ⚠️ **Without this file, nothing fails**: the add-on keeps what the server wrote — the `unit`
+> option, or nothing.
+
 #### A short collection (`form--collection`, ordering 1.26)
 
 Adds, removes and — since 1.26 — reorders the rows of a `CollectionType` in place: the links of a
