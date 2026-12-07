@@ -67,6 +67,7 @@ final class AccountProfileController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $uploaded = $form->has('avatarFile') ? $form->get('avatarFile')->getData() : null;
+            $previous = method_exists($account, 'getAvatarPath') ? $account->getAvatarPath() : null;
 
             if ($uploaded instanceof UploadedFile && method_exists($account, 'setAvatarPath')) {
                 $name = $this->slugger->slug(pathinfo($uploaded->getClientOriginalName(), \PATHINFO_FILENAME))
@@ -82,6 +83,12 @@ final class AccountProfileController extends AbstractController
                 }
 
                 $account->setAvatarPath(rtrim($this->avatarPublicPath, '/').'/'.$filename);
+                // The replaced picture leaves no file behind.
+                $this->forgetAvatar($previous);
+            } elseif ($form->has('removeAvatar') && true === $form->get('removeAvatar')->getData() && method_exists($account, 'setAvatarPath')) {
+                // Taken off (cegeta, audit of 2026-12-06): the path AND the file.
+                $account->setAvatarPath(null);
+                $this->forgetAvatar($previous);
             }
 
             $manager = $this->registry->getManagerForClass($this->userClass)
@@ -110,5 +117,24 @@ final class AccountProfileController extends AbstractController
         return $this->render($this->spaces->template($request, 'profile'), ['form' => $form] + $this->spaces->context($request), new Response(
             status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
         ));
+    }
+
+    /**
+     * Deletes a picture this screen stored — ⚠️ only under `avatar_directory`, and only a path under
+     * `avatar_public_path`: a path set elsewhere (an import, a fixture, another storage) is not this screen's to delete.
+     */
+    private function forgetAvatar(mixed $path): void
+    {
+        $prefix = rtrim($this->avatarPublicPath, '/').'/';
+
+        if (!\is_string($path) || !str_starts_with($path, $prefix)) {
+            return;
+        }
+
+        $file = rtrim($this->avatarDirectory, '/').'/'.basename($path);
+
+        if (is_file($file)) {
+            @unlink($file);
+        }
     }
 }

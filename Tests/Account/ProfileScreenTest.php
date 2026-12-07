@@ -7,6 +7,7 @@ namespace Jul6Art\AdminBundle\Tests\Account;
 use Jul6Art\AdminBundle\Controller\Security\AccountProfileController;
 use Jul6Art\AdminBundle\Form\Security\ProfileFormType;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Field\FileFormField;
 
 /**
@@ -113,6 +114,61 @@ final class ProfileScreenTest extends AccountScreensTestCase
         self::assertIsString($path);
         self::assertMatchesRegularExpression('#^uploads/avatars/[0-9a-f]{12}-my-photo-[0-9a-f]{16}\.png$#', $path, 'The name is rebuilt, the extension read from the content.');
         self::assertFileExists($directory.'/'.basename($path));
+
+        array_map(unlink(...), glob($directory.'/*') ?: []);
+        rmdir($directory);
+    }
+
+    /**
+     * The names say what they are to the browser, which then offers the right ones (cegeta, audit of 2026-12-06: no
+     * `autocomplete`, the browser guessed).
+     */
+    public function testTheNamesCarryTheirAutocomplete(): void
+    {
+        $this->start();
+        $this->client->loginUser($this->member('ada@example.test'), 'main');
+
+        $crawler = $this->client->request('GET', '/admin/account/profile');
+
+        self::assertSame('given-name', $crawler->filter('input[name="profile_form[firstName]"]')->attr('autocomplete'));
+        self::assertSame('family-name', $crawler->filter('input[name="profile_form[lastName]"]')->attr('autocomplete'));
+    }
+
+    /**
+     * A picture can be TAKEN OFF (cegeta, audit of 2026-12-06: it could only be replaced), its file with it — and a
+     * replaced picture leaves no file behind either. Without a picture, the box is not offered.
+     */
+    public function testThePictureCanBeRemovedAndLeavesNoFileBehind(): void
+    {
+        $directory = sys_get_temp_dir().'/jul6art-admin-bundle-avatars-'.bin2hex(random_bytes(4));
+        $this->start(['profile' => ['avatar_directory' => $directory]]);
+        $this->client->loginUser($this->member('ada@example.test'), 'main');
+
+        $crawler = $this->client->request('GET', '/admin/account/profile');
+        self::assertCount(0, $crawler->filter('input[name="profile_form[removeAvatar]"]'), 'Nothing to remove yet.');
+        $form = $crawler->filter('form')->form();
+        $this->upload($form['profile_form[avatarFile]'], $this->png('first.png'));
+        $this->client->submit($form);
+        $first = $directory.'/'.basename((string) $this->find('ada@example.test')?->getAvatarPath());
+        self::assertFileExists($first);
+
+        $form = $this->client->request('GET', '/admin/account/profile')->filter('form')->form();
+        $this->upload($form['profile_form[avatarFile]'], $this->png('second.png'));
+        $this->client->submit($form);
+        $second = $directory.'/'.basename((string) $this->find('ada@example.test')?->getAvatarPath());
+        self::assertFileDoesNotExist($first, 'A replaced picture left its file behind.');
+        self::assertFileExists($second);
+
+        $crawler = $this->client->request('GET', '/admin/account/profile');
+        $form = $crawler->filter('form')->form();
+        $remove = $form['profile_form[removeAvatar]'];
+        self::assertInstanceOf(ChoiceFormField::class, $remove, 'The box to take the picture off is not offered.');
+        $remove->tick();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/account/profile');
+        self::assertNull($this->find('ada@example.test')?->getAvatarPath(), 'The picture is still there.');
+        self::assertFileDoesNotExist($second, 'A removed picture left its file behind.');
 
         array_map(unlink(...), glob($directory.'/*') ?: []);
         rmdir($directory);
