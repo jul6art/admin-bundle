@@ -7,9 +7,13 @@ namespace Jul6Art\AdminBundle\Tests\Account;
 use Jul6Art\AdminBundle\Controller\Security\LoginController;
 use Jul6Art\AdminBundle\Controller\Security\ResetPasswordController;
 use Jul6Art\AdminBundle\Tests\Account\Fixtures\CodeResetPasswordRequestType;
+use Jul6Art\AdminBundle\Tests\Account\Fixtures\Member;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 
 /**
@@ -73,6 +77,22 @@ final class SignInScreensTest extends AccountScreensTestCase
         $this->client->request('GET', '/portal/login');
 
         self::assertResponseRedirects('/portal');
+    }
+
+    /**
+     * A session back on its "remember me" cookie alone is asked for its password, never sent home: the home's screens may
+     * require a full sign-in and send it back here, and the two bounce it forever. Seen on cegeta (2026-12-08): a phone
+     * whose session had expired scanned its own QR, and the browser gave up on "too many redirects".
+     */
+    public function testARememberedVisitorIsAskedForItsPasswordInsteadOfSentHome(): void
+    {
+        $this->start();
+        $this->remember($this->member('ada@example.test'), 'portal');
+
+        $this->client->request('GET', '/portal/login');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-portal-login]');
     }
 
     public function testThePortalRendersItsOwnCard(): void
@@ -246,5 +266,16 @@ final class SignInScreensTest extends AccountScreensTestCase
         $this->client->submit($form);
 
         return (hrtime(true) - $startedAt) / 1e9;
+    }
+
+    /** A session restored by the "remember me" cookie, as the firewall stores it — what `loginUser()` does for a full one. */
+    private function remember(Member $member, string $firewall): void
+    {
+        $factory = $this->client->getContainer()->get('session.factory');
+        self::assertInstanceOf(SessionFactoryInterface::class, $factory);
+        $session = $factory->createSession();
+        $session->set('_security_'.$firewall, serialize(new RememberMeToken($member, $firewall)));
+        $session->save();
+        $this->client->getCookieJar()->set(new Cookie($session->getName(), $session->getId()));
     }
 }

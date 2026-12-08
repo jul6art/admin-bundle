@@ -77,7 +77,8 @@ final class RegistrationController extends AbstractController
         }
 
         $home = $this->spaces->redirectAuthenticatedTo($request);
-        if (null !== $home && $this->getUser() instanceof UserInterface) {
+        // FULLY signed in only, as on the sign-in card: a remembered session sent home could be sent back to sign in.
+        if (null !== $home && $this->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute($home);
         }
 
