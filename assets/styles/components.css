@@ -573,6 +573,18 @@
         @apply ring-2 ring-accent-500 ring-offset-1 dark:ring-offset-slate-800;
     }
 
+    /* ⚠️ **A locked switch reads as one**, like `.form-control:disabled` (1.50): drawn like a live switch, the channels a
+     * product always sends (cegeta's account-security notifications) looked adjustable, and the click did nothing. The
+     * whole row is the target, so it refuses the pointer too. */
+    .toggle-switch-input:disabled + .toggle-switch-track {
+        @apply opacity-50 cursor-not-allowed;
+    }
+
+    .toggle-row:has(.toggle-switch-input:disabled),
+    .toggle-switch:has(.toggle-switch-input:disabled) {
+        @apply cursor-not-allowed;
+    }
+
     .toggle-label {
         @apply text-sm font-medium text-slate-700 dark:text-slate-200;
     }

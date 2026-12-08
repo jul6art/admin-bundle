@@ -207,6 +207,25 @@ final class StylesheetTest extends TestCase
         );
     }
 
+    /**
+     * ⚠️ **Un interrupteur désactivé se lit désactivé**, comme le champ (1.50) : piste et curseur étaient ceux d'un
+     * interrupteur actif — les canaux toujours envoyés des préférences de notification de cegeta avaient l'air
+     * réglables (audit du 2026-12-07).
+     */
+    public function testADisabledToggleIsDrawnAsSuch(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/\.toggle-switch-input:disabled \+ \.toggle-switch-track \{\s*@apply [^;]*\bopacity-50\b[^;]*\bcursor-not-allowed\b/',
+            self::components(),
+            'La piste d\'un interrupteur désactivé doit s\'estomper et refuser le curseur.',
+        );
+        self::assertMatchesRegularExpression(
+            '/\.toggle-row:has\(\.toggle-switch-input:disabled\),\s*\.toggle-switch:has\(\.toggle-switch-input:disabled\) \{\s*@apply [^;]*\bcursor-not-allowed\b/',
+            self::components(),
+            'La ligne qui porte l\'interrupteur — sa cible — refuse aussi le curseur.',
+        );
+    }
+
     public function testTheFieldsCarryTheSameTouchTargetAsTheButtons(): void
     {
         $css = self::components();
