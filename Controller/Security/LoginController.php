@@ -8,7 +8,6 @@ use Jul6Art\AdminBundle\Account\AccountSpaces;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
@@ -29,9 +28,11 @@ final class LoginController extends AbstractController
     #[IsGranted('PUBLIC_ACCESS')]
     public function login(Request $request, AuthenticationUtils $authenticationUtils): Response
     {
-        // Already signed in: a space that has a home sends the visitor there, rather than ask again.
+        // Already signed in: a space that has a home sends the visitor there, rather than ask again. FULLY signed in only:
+        // a session back on its "remember me" cookie is here because a screen asked for its password, and sending it
+        // home would send it back here, forever.
         $home = $this->spaces->redirectAuthenticatedTo($request);
-        if (null !== $home && $this->getUser() instanceof UserInterface) {
+        if (null !== $home && $this->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute($home);
         }
 
