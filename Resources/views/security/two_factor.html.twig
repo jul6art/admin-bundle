@@ -21,7 +21,7 @@
 
     <form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" class="space-y-5">
         <div class="form-field">
-            <label class="form-label" for="_auth_code">{{ 'security.two_factor.code'|trans }}</label>
+            <label class="form-label required" for="_auth_code">{{ 'security.two_factor.code'|trans }}</label>
             <input class="form-control tracking-widest text-center" id="_auth_code" type="text" name="{{ authCodeParameterName }}"
                    autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus>
         </div>
@@ -44,7 +44,7 @@
             <p class="mt-3 text-slate-500 dark:text-slate-400">{{ 'security.two_factor.backup.login_help'|trans }}</p>
             <form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" class="space-y-3 mt-3">
                 <div class="form-field">
-                    <label class="form-label" for="_auth_backup_code">{{ 'security.two_factor.backup.login_label'|trans }}</label>
+                    <label class="form-label required" for="_auth_backup_code">{{ 'security.two_factor.backup.login_label'|trans }}</label>
                     <input class="form-control tracking-widest text-center uppercase" id="_auth_backup_code" type="text" name="{{ authCodeParameterName }}"
                            autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" required>
                 </div>

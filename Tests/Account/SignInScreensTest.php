@@ -33,6 +33,24 @@ final class SignInScreensTest extends AccountScreensTestCase
         self::assertStringContainsString('Invalid credentials.', (string) $this->client->getResponse()->getContent());
     }
 
+    /**
+     * ⚠️ **Les deux champs sont obligatoires, et la carte le dessine** (audit cegeta du 2026-12-07) : la page, écrite à
+     * la main parce que `form_login` lit `_username` / `_password` sans `FormType`, n'avait ni l'astérisque de
+     * `.form-label.required` ni l'enveloppe que `CustomEmailType` pose sur toute autre adresse.
+     */
+    public function testBothFieldsShowTheirRequiredMarkerAndTheAddressItsIcon(): void
+    {
+        $this->start();
+
+        $crawler = $this->client->request('GET', '/login');
+
+        self::assertCount(1, $crawler->filter('label.form-label.required[for="username"]'), 'L\'adresse est obligatoire : son libellé le dessine.');
+        self::assertCount(1, $crawler->filter('label.form-label.required[for="password"]'), 'Le mot de passe aussi.');
+        $address = $crawler->filter('input[name="_username"]');
+        self::assertStringContainsString('pr-10', (string) $address->attr('class'), 'La gouttière de l\'icône : sans elle, le texte passe dessous.');
+        self::assertCount(1, $address->ancestors()->first()->filter('.fa-envelope'), 'L\'adresse porte l\'enveloppe des autres champs e-mail.');
+    }
+
     public function testTheRightPasswordSignsInAndAnAdminSpaceAsksAgain(): void
     {
         $this->start();
