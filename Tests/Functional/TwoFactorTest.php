@@ -258,6 +258,15 @@ final class TwoFactorTest extends AbstractFunctionalTestCase
         self::assertSame(0, $account->countBackupCodes());
     }
 
+    /** Les deux codes sont `required` : leurs libellés portent l'astérisque, comme la connexion (audit cegeta du 2026-12-07). */
+    public function testBothCodeFieldsShowTheirRequiredMarker(): void
+    {
+        $html = $this->renderCodePage(self::WITH_BACKUP_CODES);
+
+        self::assertStringContainsString('<label class="form-label required" for="_auth_code">', $html);
+        self::assertStringContainsString('<label class="form-label required" for="_auth_backup_code">', $html);
+    }
+
     public function testTheSignInCodePageOffersABackupCodeOnlyWhenThereAreSome(): void
     {
         self::assertStringContainsString('data-totp-backup', $this->renderCodePage(self::WITH_BACKUP_CODES));
