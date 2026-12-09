@@ -10,11 +10,11 @@
 {% trans_default_domain 'deadline' %}
 
 {% set tones = {
-    past: { symbol: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400', badge: 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30', bar: 'bg-red-500', icon: 'fa-solid fa-circle-exclamation' },
-    soon: { symbol: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400', badge: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30', bar: 'bg-amber-500', icon: 'fa-solid fa-hourglass-half' },
-    month: { symbol: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400', badge: 'bg-sky-50 text-sky-800 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30', bar: 'bg-sky-500', icon: 'fa-solid fa-calendar-days' },
-    later: { symbol: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400', badge: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30', bar: 'bg-emerald-500', icon: 'fa-solid fa-calendar-check' },
-    undated: { symbol: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400', badge: 'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-500/30', bar: 'bg-slate-400', icon: 'fa-solid fa-calendar' },
+    past: {symbol: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400', badge: 'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30', bar: 'bg-red-500', icon: 'fa-solid fa-circle-exclamation'},
+    soon: {symbol: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400', badge: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30', bar: 'bg-amber-500', icon: 'fa-solid fa-hourglass-half'},
+    month: {symbol: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400', badge: 'bg-sky-50 text-sky-800 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30', bar: 'bg-sky-500', icon: 'fa-solid fa-calendar-days'},
+    later: {symbol: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400', badge: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30', bar: 'bg-emerald-500', icon: 'fa-solid fa-calendar-check'},
+    undated: {symbol: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400', badge: 'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-500/30', bar: 'bg-slate-400', icon: 'fa-solid fa-calendar'},
 } %}
 {% set date_format = 'deadline.date_format'|trans %}
 {% set icon_button = 'inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition hover:bg-accent-50 hover:text-accent-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-accent-500/10 dark:hover:text-accent-400' %}
@@ -36,7 +36,7 @@
     {# Les quatre chiffres : ce qui a expiré, ce qui tombe dans la semaine, dans le mois, et le tout. #}
     {# Deux par ligne sur téléphone, quatre sur grand écran : les chiffres se lisent sans défiler. #}
     <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-deadline-stats>
-        {% for key, tone in { past: 'past', soon: 'soon', month: 'month', total: 'later' } %}
+        {% for key, tone in {past: 'past', soon: 'soon', month: 'month', total: 'later'} %}
             <div class="panel relative overflow-hidden p-4 sm:p-5">
                 <div class="flex items-center gap-3 sm:gap-4">
                     <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl sm:h-12 sm:w-12 {{ tones[tone].symbol }}">

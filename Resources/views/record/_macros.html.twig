@@ -32,7 +32,7 @@
 {#- Le carré de l'en-tête : `avatar(company.name)`, `avatar(null, {icon: 'fa-wrench'})`, `{round: true}`
     pour une personne (`fa-wrench` ou une classe complète, `fa-solid fa-car`), `{image: asset(path)}` pour sa photo — les initiales restent le repli d'une
     image absente. Décoratif : le nom est déjà dans le h1, d'où l'`alt` vide. -#}
-{% macro avatar(name, options = {}) %}
+{% macro avatar(name, options={}) %}
     {%- set words = (name ?? '')|trim|split(' ')|filter(word => word is not empty) -%}
     <span class="admin-record__avatar{{ (options.round ?? false) ? ' admin-record__avatar--round' }}" aria-hidden="true">
         {%- if options.image ?? null -%}
@@ -46,7 +46,7 @@
 {%- endmacro %}
 
 {#- Une ligne de propriété. `options.icon` : une classe Font Awesome. Une valeur vide rend « — ». -#}
-{% macro property(label, value, options = {}) %}
+{% macro property(label, value, options={}) %}
     <div class="admin-record__prop">
         <dt>{% if options.icon is defined %}<i class="fa-solid {{ options.icon }}" aria-hidden="true"></i>{% endif %}{{ label }}</dt>
         <dd>{{ value is empty ? '—' : value }}</dd>
@@ -61,7 +61,7 @@
     colonnes ouvertes, la feuille du bundle la rouvre et cache le bouton. Sans JavaScript, tout
     s'affiche.
 -#}
-{% macro properties(items, options = {}) %}
+{% macro properties(items, options={}) %}
     {%- import _self as record -%}
     {%- set rows = items|filter(item => (item.condition ?? true)) -%}
     {%- set visible = options.visible ?? 6 -%}
@@ -96,7 +96,7 @@
     - `tone` : `danger` ou `success`, la couleur de la valeur ;
     - `progress` : `{value, max}`, une jauge sous la valeur.
 -#}
-{% macro stat(label, value, options = {}) %}
+{% macro stat(label, value, options={}) %}
     {%- set direction = options.trend.direction ?? 'flat' -%}
     <div class="admin-record__stat">
         <span class="admin-record__stat-label">{{ label }}</span>
@@ -122,7 +122,7 @@
     ⚠️ Du TEXTE, pas du HTML : un montant déjà balisé (`<span title="…">`) est découpé puis échappé,
     et son balisage s'affiche. Passer le texte, et poser le balisage autour de la macro.
 -#}
-{% macro figure(formatted, separator = null) %}
+{% macro figure(formatted, separator=null) %}
     {%- set text = formatted ~ '' -%}
     {%- if separator is null -%}
         {%- set after_comma = text|split(',')|last -%}
@@ -154,7 +154,7 @@
     ⚠️ Sur un téléphone, les libellés laissent place à une ligne « Étape 5 sur 7 · Sur site » :
     sept libellés dans 312 px seraient sept troncatures.
 -#}
-{% macro steps(steps, options = {}) %}
+{% macro steps(steps, options={}) %}
     {%- set reached = steps|filter(step => (step.state ?? 'todo') != 'todo') -%}
     {%- set current = steps|filter(step => (step.state ?? 'todo') == 'current')|first -%}
     {%- set caption_step = current ?: reached|last -%}
@@ -217,7 +217,7 @@
     JavaScript, et le contrôleur ne calcule que l'onglet ouvert — l'audit d'une fiche n'est plus
     chargé à chaque ouverture. `count` à `null` n'affiche pas de pastille.
 -#}
-{% macro tabs(items, current, options = {}) %}
+{% macro tabs(items, current, options={}) %}
     {%- set visible = items|filter(item => (item.condition ?? true)) -%}
     <nav class="admin-record__tabs" aria-label="{{ options.label ?? 'record.tabs'|trans({}, 'record') }}" data-preview-exclude>
         {%- for item in visible %}

@@ -36,8 +36,8 @@
     <div class="flex flex-wrap gap-2 mb-6">
         <button type="button" class="btn-primary" id="exportCsv">{{ 'performance.action.export_csv_view'|trans }}</button>
         <button type="button" class="btn-primary" id="exportJson">{{ 'performance.action.export_json_view'|trans }}</button>
-        <a href="{{ path('admin_performance_export', { format: 'csv' }) }}" class="btn-secondary" title="{{ 'performance.action.raw_csv_help'|trans }}">{{ 'performance.action.raw_csv'|trans }}</a>
-        <a href="{{ path('admin_performance_export', { format: 'json' }) }}" class="btn-secondary" title="{{ 'performance.action.raw_json_help'|trans }}">{{ 'performance.action.raw_json'|trans }}</a>
+        <a href="{{ path('admin_performance_export', {format: 'csv'}) }}" class="btn-secondary" title="{{ 'performance.action.raw_csv_help'|trans }}">{{ 'performance.action.raw_csv'|trans }}</a>
+        <a href="{{ path('admin_performance_export', {format: 'json'}) }}" class="btn-secondary" title="{{ 'performance.action.raw_json_help'|trans }}">{{ 'performance.action.raw_json'|trans }}</a>
         <form action="{{ path('admin_performance_clear') }}" method="post" class="inline" data-confirm="{{ 'performance.action.clear_confirm'|trans }}">
             <button type="submit" class="btn-danger">{{ 'performance.action.clear'|trans }}</button>
         </form>
