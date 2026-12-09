@@ -23,7 +23,7 @@
         <p style="margin: 0 0 16px; white-space: pre-line;">{{ note }}</p>
     {% endif %}
     {% if renew_url %}
-        {{ include('@Admin/email/_button.html.twig', { url: renew_url, label: 'deadline.email.renew'|trans({}, 'deadline', locale) }) }}
+        {{ include('@Admin/email/_button.html.twig', {url: renew_url, label: 'deadline.email.renew'|trans({}, 'deadline', locale)}) }}
     {% endif %}
     {% if screen_url %}
         <p style="margin: 16px 0 0; font-size: 13px;"><a href="{{ screen_url }}">{{ 'deadline.email.screen'|trans({}, 'deadline', locale) }}</a></p>

@@ -44,7 +44,7 @@
                    d'un wordmark, qui écrit déjà le nom. #}
                 <a href="{{ path(admin_branding().homeRoute) }}" class="flex items-center gap-2 {{ admin_branding().showName ? '' : 'w-full' }}">
                     {% if admin_branding().hasLogo %}
-                        {{ include('@Admin/partials/_logo.html.twig', { class: admin_branding().showName ? 'h-9 w-auto' : 'h-auto max-h-10 w-full object-contain' }) }}
+                        {{ include('@Admin/partials/_logo.html.twig', {class: admin_branding().showName ? 'h-9 w-auto' : 'h-auto max-h-10 w-full object-contain'}) }}
                     {% endif %}
                     {% if admin_branding().showName %}
                         <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ admin_branding().name }}</span>
@@ -78,7 +78,7 @@
                         </button>
                         <ul class="space-y-0.5 mt-1 pl-1" data-ui--sidebar-section-target="content">
                             {% for item in section.items %}
-                                {{ include('@Admin/partials/_nav_item.html.twig', { item: item, active_item_route: _active_item }) }}
+                                {{ include('@Admin/partials/_nav_item.html.twig', {item: item, active_item_route: _active_item}) }}
                             {% endfor %}
                         </ul>
                     </div>
@@ -90,7 +90,7 @@
             {% if app.user %}
                 <div class="border-t border-slate-200 dark:border-slate-700 px-3 py-3 bg-slate-50/60 dark:bg-slate-800/60">
                     <div class="flex items-center gap-3 px-2 py-2 rounded-lg">
-                        {{ include('@Admin/partials/_avatar.html.twig', { user: app.user, size: 8 }) }}
+                        {{ include('@Admin/partials/_avatar.html.twig', {user: app.user, size: 8}) }}
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ admin_user_label(app.user) }}</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ app.user.userIdentifier }}</p>
@@ -158,7 +158,7 @@
                         {# The name stays on one line: a reasonable one fits in 14rem, a longer one is
                            cut — never wrapped — and read in full from its `title`. #}
                         <button type="button" class="flex flex-shrink-0 items-center gap-2 rounded-xl px-2 admin-touch-tight hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" data-ui-dropdown-toggle>
-                            {{ include('@Admin/partials/_avatar.html.twig', { user: app.user, size: 8 }) }}
+                            {{ include('@Admin/partials/_avatar.html.twig', {user: app.user, size: 8}) }}
                             <span class="hidden md:block text-sm text-slate-700 dark:text-slate-200 whitespace-nowrap truncate max-w-[14rem]" title="{{ admin_user_label(app.user) }}">{{ admin_user_label(app.user) }}</span>
                             {# Wrapped: `.fa-solid` sets its own `display`, which a bare `hidden` would not beat. #}
                             <span class="hidden sm:inline-flex"><i class="fa-solid fa-chevron-down text-xs text-slate-500 dark:text-slate-400" aria-hidden="true"></i></span>
@@ -171,10 +171,10 @@
                             </div>
 
                             {% if admin_route('profile') %}
-                                {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('profile'), icon: 'fa-solid fa-user', label: 'nav.profile'|trans }) }}
+                                {{ include('@Admin/partials/_menu_link.html.twig', {route: admin_route('profile'), icon: 'fa-solid fa-user', label: 'nav.profile'|trans}) }}
                             {% endif %}
                             {% if admin_route('change_password') %}
-                                {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('change_password'), icon: 'fa-solid fa-key', label: 'nav.change_password'|trans }) }}
+                                {{ include('@Admin/partials/_menu_link.html.twig', {route: admin_route('change_password'), icon: 'fa-solid fa-key', label: 'nav.change_password'|trans}) }}
                             {% endif %}
                             {% if user_guide_href %}
                                 <a href="{{ user_guide_href }}" target="_blank" rel="noopener noreferrer" data-admin-user-guide="menu"
@@ -184,11 +184,11 @@
                                 </a>
                             {% endif %}
                             {% if admin_route('appearance') %}
-                                {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('appearance'), icon: 'fa-solid fa-palette', label: 'nav.appearance'|trans }) }}
+                                {{ include('@Admin/partials/_menu_link.html.twig', {route: admin_route('appearance'), icon: 'fa-solid fa-palette', label: 'nav.appearance'|trans}) }}
                             {% endif %}
                             {# Présente seulement quand l'application PROPOSE le second facteur (`admin.two_factor.enabled`). #}
                             {% if admin_route('two_factor') %}
-                                {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('two_factor'), icon: 'fa-solid fa-shield-halved', label: 'nav.two_factor'|trans }) }}
+                                {{ include('@Admin/partials/_menu_link.html.twig', {route: admin_route('two_factor'), icon: 'fa-solid fa-shield-halved', label: 'nav.two_factor'|trans}) }}
                             {% endif %}
 
                             {# Le profileur : une route vide masque le lien, et c'est ainsi qu'il
@@ -196,7 +196,7 @@
                                `admin.routes.performance` que `when@dev`. #}
                             {# …et seulement pour le rôle que l'écran demande (`admin.performance_role`, 1.50) : un lien vers un 403 n'est pas un lien. #}
                             {% if admin_route('performance') and admin_performance_allowed() %}
-                                {{ include('@Admin/partials/_menu_link.html.twig', { route: admin_route('performance'), icon: 'fa-solid fa-gauge-high', label: 'nav.performance'|trans }) }}
+                                {{ include('@Admin/partials/_menu_link.html.twig', {route: admin_route('performance'), icon: 'fa-solid fa-gauge-high', label: 'nav.performance'|trans}) }}
                             {% endif %}
 
                             {% block admin_account_menu_extra %}{% endblock %}
@@ -227,7 +227,7 @@
         {# The account menu's sign-out form, AFTER the page: in the header, it would be the first form
            of every page — the one a `querySelector('form')` or a test's `filter('form')` takes. #}
         {% if app.user and admin_route('logout') %}
-            {{ include('@Admin/partials/_logout_form.html.twig', { action: path(admin_route('logout')), id: 'admin-logout' }) }}
+            {{ include('@Admin/partials/_logout_form.html.twig', {action: path(admin_route('logout')), id: 'admin-logout'}) }}
         {% endif %}
 
         {# De quoi poser ce qui doit vivre à l'intérieur de la coquille sans être du contenu : une
