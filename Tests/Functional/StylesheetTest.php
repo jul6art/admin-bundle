@@ -287,6 +287,26 @@ final class StylesheetTest extends TestCase
         );
     }
 
+    /**
+     * Le bouton du menu mobile rendait **39** px de large et le lien de la marque **32** de haut, mesurés à 390 px sur
+     * un consommateur le 2026-12-15 (1.53.2) : deux cibles de chaque page, sous le doigt seulement.
+     */
+    public function testTheSidebarToggleAndTheBrandCarryATouchTarget(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/@media \(pointer: coarse\), \(max-width: 1023px\) \{\s*\.admin-sidebar-toggle,\s*\.admin-sidebar-brand \{\s*min-width: 2\.75rem;\s*min-height: 2\.75rem;/s',
+            self::withoutComments(self::components()),
+        );
+        self::assertMatchesRegularExpression(
+            '/@media \(max-width: 1023px\) \{\s*\.admin-sidebar-toggle \{\s*display: inline-flex;/s',
+            self::withoutComments(self::components()),
+            'Le `display` du bouton, hors couche, battrait son `lg:hidden` sur un portable tactile : sous `lg` seulement.',
+        );
+        $layout = (string) file_get_contents(\dirname(__DIR__, 2).'/Resources/views/layout.html.twig');
+        self::assertMatchesRegularExpression('/<button type="button" data-ui-sidebar-toggle [^>]*class="admin-sidebar-toggle /', $layout);
+        self::assertMatchesRegularExpression('/<a href="\{\{ path\(admin_branding\(\)\.homeRoute\) \}\}" class="admin-sidebar-brand /', $layout);
+    }
+
     /** ⚠️ L'interrupteur « se souvenir de moi » rendait 40 px — la seule autre cible de l'écran. */
     public function testTheToggleRowCarriesATouchTarget(): void
     {

@@ -1656,6 +1656,30 @@
 }
 
 /*
+ * Le bouton du menu mobile et le lien de la marque (1.53.2) : **39** px de large et **32** de haut, mesurés à 390 px sur
+ * un consommateur le 2026-12-15 — deux cibles de chaque page. Sous le doigt seulement : le bouton n'existe pas au
+ * bureau, et la marque y garde sa hauteur.
+ *
+ * ⚠️ Le bouton passe en `inline-flex` (son icône centrée dans les 44 px) sous `lg` SEULEMENT : hors couche, ce
+ * `display` battrait son `lg:hidden`, et un portable tactile de 1280 px verrait revenir le bouton à côté du menu.
+ */
+@media (pointer: coarse), (max-width: 1023px) {
+    .admin-sidebar-toggle,
+    .admin-sidebar-brand {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+@media (max-width: 1023px) {
+    .admin-sidebar-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/*
  * Les cibles de la recherche d'en-tête : la loupe et la croix de la rangée mobile, et chaque ligne
  * du panneau — un résultat, « voir tout ».
  *
