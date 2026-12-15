@@ -344,6 +344,34 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
      * Hidden until the product says where its guide is: an empty entry renders nothing.
      */
     /**
+     * The menu tells assistive technology what the eye sees (1.53): the entry of the current page is `aria-current="page"`,
+     * a section button says whether its list is open (`aria-expanded`) and which list it opens (`aria-controls`) — only
+     * colours said it before.
+     */
+    public function testTheMenuSaysTheCurrentPageAndWhetherASectionIsOpen(): void
+    {
+        $html = $this->render('@Admin/layout.html.twig', self::BRANDING);
+        $document = new \DOMDocument();
+        @$document->loadHTML($html);
+        $xpath = new \DOMXPath($document);
+
+        $current = $xpath->query('//aside//a[@aria-current="page"]');
+        self::assertNotFalse($current);
+        self::assertSame(1, $current->length, 'The entry of the current page says so.');
+
+        $buttons = $xpath->query('//div[@data-controller="ui--sidebar-section"]/button');
+        self::assertNotFalse($buttons);
+        self::assertGreaterThan(0, $buttons->length);
+        foreach ($buttons as $button) {
+            self::assertInstanceOf(\DOMElement::class, $button);
+            self::assertContains($button->getAttribute('aria-expanded'), ['true', 'false']);
+            $list = $document->getElementById($button->getAttribute('aria-controls'));
+            self::assertInstanceOf(\DOMElement::class, $list, 'The section button names the list it opens.');
+            self::assertSame('ul', $list->tagName);
+        }
+    }
+
+    /**
      * On a phone the top bar opens the menu with an icon alone: the button names itself, the icon is
      * not read (axe `button-name`, critical, seen by every consumer at 390 px).
      */

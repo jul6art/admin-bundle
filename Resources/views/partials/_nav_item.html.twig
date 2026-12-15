@@ -23,7 +23,8 @@
 #}
 {% set _active = item.route == active_item_route %}
 <li>
-    <a href="{{ path(item.route, item.routeParameters) }}"{% if item.newTab %} target="_blank" rel="noopener noreferrer"{% endif %}
+    {#- `aria-current` (1.53) : la page courante se dit, elle ne se montre pas seulement en couleur. -#}
+    <a href="{{ path(item.route, item.routeParameters) }}"{% if _active %} aria-current="page"{% endif %}{% if item.newTab %} target="_blank" rel="noopener noreferrer"{% endif %}
        class="flex items-center gap-3 px-2 admin-touch-row rounded-lg text-sm transition-colors
               {% if _active %}
                 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300 border-l-2 border-accent-500 pl-[6px]

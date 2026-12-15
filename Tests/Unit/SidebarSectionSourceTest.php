@@ -23,4 +23,12 @@ final class SidebarSectionSourceTest extends TestCase
         self::assertStringContainsString('this._open = this.activeValue || (null !== stored ? stored : false);', $source, 'Le groupe de la page active reste replié s\'il l\'a été une fois.');
         self::assertStringNotContainsString('this._open = (null !== stored) ? stored : this.activeValue;', $source);
     }
+
+    /** Opening or folding a section is said, not only drawn (1.53): its button carries `aria-expanded`. */
+    public function testTheButtonSaysWhetherTheSectionIsOpen(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/assets/controllers/sidebar-section_controller.js');
+
+        self::assertStringContainsString("button.setAttribute('aria-expanded', this._open ? 'true' : 'false');", $source);
+    }
 }

@@ -1444,7 +1444,9 @@ Symfony remembers every safe request that is not an XHR as « the page asked for
 `fetch()` sends no `X-Requested-With`: the Mercure token, refreshed by a page left open after its session had expired,
 was remembered, and the next sign-in landed on its JSON. A background call — an XHR, a fetch of the site
 (`Sec-Fetch-Mode` other than `navigate`), or, without fetch metadata, a request that does not accept HTML — now
-forgets what it left behind and is answered **401**; a navigation is still sent to `admin.routes.login`.
+forgets what it left behind and is answered **401**; a navigation is still sent to `admin.routes.login`. The menu
+also says what the eye sees: `aria-current="page"` on the current entry, `aria-expanded` / `aria-controls` on a
+section button.
 
 Quality assurance
 -----------------

@@ -32,7 +32,7 @@ import { Controller } from '@hotwired/stimulus';
  *   </div>
  */
 export default class extends Controller {
-    static targets = ['content', 'chevron'];
+    static targets = ['content', 'chevron', 'button'];
     static values = {
         key: String,
         active: { type: Boolean, default: false },
@@ -54,6 +54,10 @@ export default class extends Controller {
 
     _render() {
         this.contentTargets.forEach((el) => el.classList.toggle('hidden', !this._open));
+        // Said, not only drawn (1.53): a screen reader hears whether the section is open.
+        this.buttonTargets.forEach((button) => {
+            button.setAttribute('aria-expanded', this._open ? 'true' : 'false');
+        });
         this.chevronTargets.forEach((el) => {
             el.style.transform = this._open ? 'rotate(180deg)' : 'rotate(0deg)';
         });
