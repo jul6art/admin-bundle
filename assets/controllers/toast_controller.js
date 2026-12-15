@@ -9,13 +9,20 @@ const COLOR_CLASSES = {
 
 const AUTO_DISMISS_DELAY = 3500;
 
+// Long enough for a screen reader to have registered the empty live region before its text arrives.
+const ANNOUNCE_DELAY = 150;
+
 export default class extends Controller {
-    static targets = ['item'];
+    static targets = ['item', 'polite', 'assertive'];
 
     connect() {
         this._onToastEvent = (event) => this._addToast(event.detail.message, event.detail.type ?? 'info');
         document.addEventListener('ui:toast', this._onToastEvent);
-        this.itemTargets.forEach((item) => this._scheduleAutoDismiss(item));
+        // The toasts rendered by the server: announced now that the controller is here.
+        this.itemTargets.forEach((item) => {
+            this._announce(item.querySelector('span')?.textContent ?? '', item.dataset.type ?? 'info');
+            this._scheduleAutoDismiss(item);
+        });
     }
 
     disconnect() {
@@ -56,7 +63,31 @@ export default class extends Controller {
         item.append(text, close);
 
         this.element.appendChild(item);
+        this._announce(text.textContent, type);
         this._scheduleAutoDismiss(item);
+    }
+
+    /**
+     * Writes a toast's text into its live region — the alert one for an error, the polite one otherwise. Messages
+     * that arrive together are read one after the other; the region is emptied first, so the same text twice is
+     * announced twice.
+     */
+    _announce(message, type) {
+        const text = String(message ?? '').trim();
+        const hasRegion = 'error' === type ? this.hasAssertiveTarget : this.hasPoliteTarget;
+        if ('' === text || !hasRegion) {
+            return;
+        }
+        const region = 'error' === type ? this.assertiveTarget : this.politeTarget;
+        this._pending ??= new Map();
+        const queued = [...(this._pending.get(region) ?? []), text];
+        this._pending.set(region, queued);
+        window.clearTimeout(region._announceTimer);
+        region.textContent = '';
+        region._announceTimer = window.setTimeout(() => {
+            region.textContent = queued.join(' ');
+            this._pending.delete(region);
+        }, ANNOUNCE_DELAY);
     }
 
     _scheduleAutoDismiss(item) {

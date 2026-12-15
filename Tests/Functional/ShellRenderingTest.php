@@ -224,6 +224,30 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * Les toasts ont deux régions d'annonce, VIDES au chargement (le contrôleur y écrit chaque message après sa
+     * connexion : une région qui tient déjà son texte n'annonce rien) ; les toasts du serveur restent dans la page.
+     */
+    public function testTheToastsHaveEmptyLiveRegionsForTheController(): void
+    {
+        $container = $this->boot(bundleConfig: self::BRANDING);
+        $this->pushRequest($container, 'admin_widget_index');
+        $requestStack = $container->get('request_stack');
+        self::assertInstanceOf(RequestStack::class, $requestStack);
+        $session = $requestStack->getCurrentRequest()?->getSession();
+        self::assertInstanceOf(Session::class, $session);
+        $session->getFlashBag()->add('error', 'Refusé.');
+        $twig = $container->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        $html = $twig->render('@Admin/partials/_toasts.html.twig');
+
+        self::assertMatchesRegularExpression('#<div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-ui--toast-target="polite"></div>#', $html);
+        self::assertMatchesRegularExpression('#<div class="sr-only" role="alert" aria-atomic="true" data-ui--toast-target="assertive"></div>#', $html);
+        self::assertMatchesRegularExpression('#data-ui--toast-target="item"\\s+data-type="error"#', $html, 'Le toast du serveur reste dans la page.');
+        self::assertStringContainsString('Refusé.', $html);
+    }
+
+    /**
      * Le mode sombre se pose sur une page hors du layout aussi — sans `fixed-html`.
      */
     public function testTheDarkModeReachesAPageOutsideTheLayoutWithoutLockingIt(): void

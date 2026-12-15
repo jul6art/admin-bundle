@@ -10,6 +10,13 @@
 <div data-controller="ui--toast"
      data-ui-toast-close-label="{{ 'toast.close'|trans }}"
      class="fixed top-4 left-4 right-4 sm:left-auto z-50 flex flex-col gap-3 sm:w-full sm:max-w-sm pointer-events-none">
+    {#
+        Les deux régions d'annonce, VIDES au chargement : le contrôleur y écrit le texte de chaque toast une fois
+        connecté (une région qui tient déjà son texte au chargement n'annonce rien). Une erreur est une alerte, le
+        reste un statut poli. Les toasts visibles ne bougent pas : leur HTML reste là, même sans JavaScript.
+    #}
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-ui--toast-target="polite"></div>
+    <div class="sr-only" role="alert" aria-atomic="true" data-ui--toast-target="assertive"></div>
     {% for type, messages in app.flashes %}
         {% for message in messages %}
             <div data-ui--toast-target="item"
