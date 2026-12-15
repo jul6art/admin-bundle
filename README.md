@@ -588,6 +588,11 @@ right field, save, start the next one — without reaching for the mouse.
 Four Stimulus controllers ship with it. Register them under the identifiers the templates address:
 `core--keyboard`, `form--autofocus`, `form--submit-shortcut`, `form--shortcut-capture`.
 
+**After a refused submission** (1.53), `first-error_controller.js` puts the cursor in the first field in error
+(`[aria-invalid="true"]`, a Select2 through its `.select2-selection`), and does nothing on a form without error.
+Register it as `form--first-error` and mount it on every form from the application's form theme (`form_start`): a
+keyboard or a screen-reader user otherwise lands on `<body>` after a 422.
+
 > ⚠️ **`data-shortcut-label` is what puts an entry in the cheat-sheet.** A combo without one still
 > fires, and `?` does not mention it — a shortcut nobody can discover.
 
