@@ -50,8 +50,10 @@ final readonly class BackgroundAwareEntryPoint implements AuthenticationEntryPoi
             return new RedirectResponse($this->urls->generate($this->loginRoute));
         }
 
+        // Only what THIS call left behind (1.53.1): an XHR is never remembered by Symfony, and the page the user asked
+        // for before it stays the page to come back to — 1.53.0 erased it.
         $firewall = $this->security->getFirewallConfig($request)?->getName();
-        if (null !== $firewall && $request->hasSession()) {
+        if (null !== $firewall && $request->hasSession() && $request->getUri() === $this->getTargetPath($request->getSession(), $firewall)) {
             $this->removeTargetPath($request->getSession(), $firewall);
         }
 

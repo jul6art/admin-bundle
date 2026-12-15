@@ -52,6 +52,21 @@ final class BackgroundAwareEntryPointTest extends TestCase
     }
 
     /**
+     * A background call forgets only what IT left behind: an XHR is never remembered by Symfony, and the page the user
+     * asked for before it stays the page to come back to (1.53.1 — 1.53.0 erased it).
+     */
+    public function testABackgroundCallKeepsThePageAskedForBeforeIt(): void
+    {
+        $request = $this->request('/admin/mercure-token', ['X-Requested-With' => 'XMLHttpRequest']);
+        $request->getSession()->set(self::TARGET, 'http://localhost/admin/payments');
+
+        $response = $this->entryPoint()->start($request);
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertSame('http://localhost/admin/payments', $request->getSession()->get(self::TARGET));
+    }
+
+    /**
      * @return iterable<string, array{array<string, string>}>
      */
     public static function navigations(): iterable
