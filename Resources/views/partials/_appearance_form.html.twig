@@ -71,7 +71,7 @@
                                     {{ form_widget(choice, {attr: {class: 'sr-only peer'}}) }}
                                     {# The swatch's name for a screen reader: the tooltip is for the mouse only. #}
                                     <span class="sr-only">{{ choice.vars.label|trans }}</span>
-                                    <span class="block w-9 h-9 rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-white dark:ring-offset-slate-800 transition peer-checked:ring-slate-400 dark:peer-checked:ring-slate-300 peer-focus-visible:ring-slate-400"
+                                    <span class="admin-appearance-swatch block w-9 h-9 rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-white dark:ring-offset-slate-800 transition peer-checked:ring-slate-400 dark:peer-checked:ring-slate-300 peer-focus-visible:ring-slate-400"
                                           style="background-color: {{ swatch[choice.vars.value]|default('#64748b') }}"></span>
                                 </label>
                             {% endfor %}
@@ -91,7 +91,7 @@
                             {% for choice in form.density %}
                                 <label class="cursor-pointer">
                                     {{ form_widget(choice, {attr: {class: 'sr-only peer'}}) }}
-                                    <span class="block px-4 py-1.5 rounded-md text-sm font-medium text-slate-600 dark:text-slate-300 transition peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-accent-700 dark:peer-checked:text-accent-300 peer-checked:shadow-sm">{{ choice.vars.label|trans }}</span>
+                                    <span class="admin-appearance-segment block px-4 py-1.5 rounded-md text-sm font-medium text-slate-600 dark:text-slate-300 transition peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-accent-700 dark:peer-checked:text-accent-300 peer-checked:shadow-sm">{{ choice.vars.label|trans }}</span>
                                 </label>
                             {% endfor %}
                         </div>
@@ -105,7 +105,7 @@
                             {% for choice in form.fontScale %}
                                 <label class="cursor-pointer">
                                     {{ form_widget(choice, {attr: {class: 'sr-only peer'}}) }}
-                                    <span class="block px-4 py-1.5 rounded-md font-medium text-slate-600 dark:text-slate-300 transition peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-accent-700 dark:peer-checked:text-accent-300 peer-checked:shadow-sm {{ {'sm': 'text-xs', 'md': 'text-sm', 'lg': 'text-base', 'xl': 'text-lg'}[choice.vars.value] }}">{{ choice.vars.label|trans }}</span>
+                                    <span class="admin-appearance-segment block px-4 py-1.5 rounded-md font-medium text-slate-600 dark:text-slate-300 transition peer-checked:bg-white dark:peer-checked:bg-slate-800 peer-checked:text-accent-700 dark:peer-checked:text-accent-300 peer-checked:shadow-sm {{ {'sm': 'text-xs', 'md': 'text-sm', 'lg': 'text-base', 'xl': 'text-lg'}[choice.vars.value] }}">{{ choice.vars.label|trans }}</span>
                                 </label>
                             {% endfor %}
                         </div>

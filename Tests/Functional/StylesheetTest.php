@@ -937,6 +937,21 @@ final class StylesheetTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/\.admin-record__tab \{[^}]*margin-bottom: -/s', $css);
     }
 
+    /**
+     * The choices of the « Appearance » screen take 44 px under a finger (devinthedocs, 2026-12-15): the colours drew
+     * 36 × 36, the densities 32 high, the font sizes 28. Below `lg` or on a touch screen only, written CSS.
+     */
+    public function testTheAppearanceChoicesTake44PxUnderAFinger(): void
+    {
+        $css = self::withoutComments(self::components());
+
+        self::assertMatchesRegularExpression('/@media \(pointer: coarse\), \(max-width: 1023px\) \{\s*\.admin-appearance-swatch \{\s*width: 2\.75rem;\s*height: 2\.75rem;\s*\}\s*\.admin-appearance-segment \{[^}]*min-height: 2\.75rem;/s', $css);
+
+        $form = (string) file_get_contents(\dirname(__DIR__, 2).'/Resources/views/partials/_appearance_form.html.twig');
+        self::assertSame(1, substr_count($form, 'admin-appearance-swatch'), 'La pastille d\'une couleur.');
+        self::assertSame(2, substr_count($form, 'admin-appearance-segment'), 'Un segment de la densité et un de la taille.');
+    }
+
     private static function withoutComments(string $css): string
     {
         return (string) preg_replace('!/\*.*?\*/!s', '', $css);
