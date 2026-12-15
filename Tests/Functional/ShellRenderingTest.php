@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Twig\Environment;
 
 /**
@@ -198,6 +199,28 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
         // prend un `filter('form')` ou un `querySelector('form')`.
         self::assertGreaterThan(strpos($layout, '</main>'), $form[0][1], 'Le formulaire vient après le contenu.');
         self::assertStringNotContainsString('href="/logout"', $layout, 'Plus aucun lien vers la sortie.');
+    }
+
+    /**
+     * Un refus de connexion est ANNONCÉ (`role="alert"`) et RELIÉ aux deux champs (`aria-describedby`, `aria-invalid`) ;
+     * sans refus, rien de tout ça.
+     */
+    public function testARefusedSignInIsAnnouncedAndPointsToBothFields(): void
+    {
+        $container = $this->boot(bundleConfig: self::BRANDING);
+        $this->pushRequest($container, 'admin_security_login');
+        $twig = $container->get('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        $refused = $twig->render('@Admin/security/login.html.twig', ['error' => new BadCredentialsException(), 'last_username' => 'ada@example.test']);
+        self::assertMatchesRegularExpression('#<div id="auth-error" role="alert"#', $refused);
+        foreach (['username', 'password'] as $field) {
+            self::assertMatchesRegularExpression(\sprintf('#<input[^>]*\\sid="%s"[^>]*\\saria-invalid="true" aria-describedby="auth-error"#', $field), $refused, $field);
+        }
+
+        $blank = $twig->render('@Admin/security/login.html.twig');
+        self::assertStringNotContainsString('auth-error', $blank);
+        self::assertStringNotContainsString('aria-invalid', $blank);
     }
 
     /**

@@ -23,8 +23,12 @@
 {% set last_username = last_username|default('') %}
 
 {% block auth_body %}
+    {#
+        Le refus est ANNONCÉ (`role="alert"`) et RELIÉ : l'adresse et le mot de passe le désignent (`aria-describedby`) et se
+        disent refusés (`aria-invalid`) — un lecteur d'écran n'entendait rien, et rien ne liait le bandeau aux champs.
+    #}
     {% if error %}
-        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400">
+        <div id="auth-error" role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400">
             {{ error.messageKey|trans(error.messageData, 'security') }}
         </div>
     {% endif %}
@@ -40,7 +44,7 @@
             <label class="form-label required" for="username">{{ 'security.login.email'|trans }}</label>
             <div class="relative w-full">
                 <input class="form-control pr-10" type="email" id="username" name="_username"
-                       value="{{ last_username }}" autocomplete="email" required autofocus>
+                       value="{{ last_username }}" autocomplete="email" required autofocus{% if error %} aria-invalid="true" aria-describedby="auth-error"{% endif %}>
                 <div class="absolute inset-y-0 right-0 flex">
                     <span class="flex items-center px-3 text-slate-400"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
                 </div>
@@ -51,7 +55,7 @@
             <label class="form-label required" for="password">{{ 'security.login.password'|trans }}</label>
             <div class="relative">
                 <input class="form-control pr-10" type="password" id="password" name="_password"
-                       autocomplete="current-password" required
+                       autocomplete="current-password" required{% if error %} aria-invalid="true" aria-describedby="auth-error"{% endif %}
                        data-form--password-target="input">
                 <button type="button"
                         class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600"

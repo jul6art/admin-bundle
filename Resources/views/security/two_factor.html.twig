@@ -14,7 +14,8 @@
 
 {% block auth_body %}
     {% if authenticationError %}
-        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400" data-totp-error>
+        {# Annoncé et relié au champ du code, comme le refus de la connexion (`login.html.twig`). #}
+        <div id="auth-error" role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-400" data-totp-error>
             {{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}
         </div>
     {% endif %}
@@ -23,7 +24,7 @@
         <div class="form-field">
             <label class="form-label required" for="_auth_code">{{ 'security.two_factor.code'|trans }}</label>
             <input class="form-control tracking-widest text-center" id="_auth_code" type="text" name="{{ authCodeParameterName }}"
-                   autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus>
+                   autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus{% if authenticationError %} aria-invalid="true" aria-describedby="auth-error"{% endif %}>
         </div>
         {% if isCsrfProtectionEnabled %}
             <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">

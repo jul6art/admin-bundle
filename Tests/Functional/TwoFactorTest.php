@@ -192,6 +192,9 @@ final class TwoFactorTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('name="_auth_code"', $html);
         self::assertStringContainsString('autocomplete="one-time-code"', $html);
         self::assertStringContainsString('data-totp-error', $html);
+        // Le refus annoncé, et relié au champ du code.
+        self::assertMatchesRegularExpression('#<div id="auth-error" role="alert"#', $html);
+        self::assertMatchesRegularExpression('#<input[^>]*\\sid="_auth_code"[^>]*\\saria-invalid="true" aria-describedby="auth-error"#', $html);
         self::assertStringContainsString('action="/2fa_check"', $html);
 
         // Renoncer au code, c'est sortir : le même POST à jeton que le menu de compte, pas un lien.
@@ -272,6 +275,7 @@ final class TwoFactorTest extends AbstractFunctionalTestCase
         self::assertStringContainsString('data-totp-backup', $this->renderCodePage(self::WITH_BACKUP_CODES));
         self::assertStringContainsString('id="_auth_backup_code"', $this->renderCodePage(self::WITH_BACKUP_CODES));
         self::assertStringNotContainsString('data-totp-backup', $this->renderCodePage(self::OFFERED));
+        self::assertStringNotContainsString('aria-invalid', $this->renderCodePage(self::OFFERED), 'Sans refus, aucun champ ne se dit refusé.');
     }
 
     /**
