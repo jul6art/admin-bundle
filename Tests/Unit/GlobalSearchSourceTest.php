@@ -138,4 +138,15 @@ final class GlobalSearchSourceTest extends TestCase
 
         return (string) file_get_contents($path);
     }
+
+    /**
+     * The header search is a background GET (1.53): without `X-Requested-With`, Symfony remembered its URL as the page
+     * asked for when the session had expired, and the next sign-in landed on its JSON (see `BackgroundAwareEntryPoint`).
+     */
+    public function testTheHeaderSearchSaysItIsABackgroundCall(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/assets/controllers/global-search_controller.js');
+
+        self::assertStringContainsString("headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },", $source);
+    }
 }

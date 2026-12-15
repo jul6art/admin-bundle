@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jul6Art\AdminBundle\Tests\Functional;
 
 use Jul6Art\AdminBundle\Controller\AppearanceController;
+use Jul6Art\AdminBundle\Security\BackgroundAwareEntryPoint;
 use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
@@ -21,6 +22,12 @@ final class ContainerTest extends AbstractFunctionalTestCase
     public function testTheBundleBoots(): void
     {
         self::assertTrue($this->boot()->getParameter('admin.enabled'));
+    }
+
+    /** The back-office firewall's entry point (1.53) is a service the application names in `security.yaml`. */
+    public function testTheBackgroundAwareEntryPointIsAService(): void
+    {
+        self::assertTrue($this->boot()->has(BackgroundAwareEntryPoint::class));
     }
 
     /**

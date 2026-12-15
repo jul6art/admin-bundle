@@ -1426,6 +1426,26 @@ portal_security_login:               # a second space: _auth_space in the route'
   the sign-up's `flash` — your translations.
 - `%admin.account.profile.access%` holds what guards the profile, for a menu test.
 
+The back-office firewall's entry point
+--------------------------------------
+
+Since **1.53**, `Jul6Art\AdminBundle\Security\BackgroundAwareEntryPoint` keeps the page a sign-in comes back to the
+page the user asked for:
+
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        main:
+            entry_point: Jul6Art\AdminBundle\Security\BackgroundAwareEntryPoint
+```
+
+Symfony remembers every safe request that is not an XHR as « the page asked for », before calling the entry point. A
+`fetch()` sends no `X-Requested-With`: the Mercure token, refreshed by a page left open after its session had expired,
+was remembered, and the next sign-in landed on its JSON. A background call — an XHR, a fetch of the site
+(`Sec-Fetch-Mode` other than `navigate`), or, without fetch metadata, a request that does not accept HTML — now
+forgets what it left behind and is answered **401**; a navigation is still sent to `admin.routes.login`.
+
 Quality assurance
 -----------------
 

@@ -21,6 +21,7 @@ use Jul6Art\AdminBundle\Form\Security\NewPasswordFormType;
 use Jul6Art\AdminBundle\Form\Security\ProfileFormType;
 use Jul6Art\AdminBundle\Form\Security\RegistrationFormType;
 use Jul6Art\AdminBundle\Form\Security\ResetPasswordRequestFormType;
+use Jul6Art\AdminBundle\Security\BackgroundAwareEntryPoint;
 use Jul6Art\AdminBundle\TwoFactor\ExemptRoutesCondition;
 use Jul6Art\AdminBundle\Ui\Branding;
 use Jul6Art\AdminBundle\Ui\EmailPalette;
@@ -151,6 +152,14 @@ class AdminExtension extends Extension implements PrependExtensionInterface
         foreach (['login', 'logout', 'register', 'reset_password_request', 'profile', 'change_password', 'appearance', 'privacy', 'performance'] as $key) {
             $container->setParameter('admin.route.'.$key, self::asString($routes[$key] ?? null, ''));
         }
+
+        // The back-office firewall's entry point (1.53): a background call is answered 401 and never remembered as the
+        // page to come back to after a sign-in. Public: the application names it in `security.yaml` (`entry_point`).
+        // Registered here, after the routes: a disabled bundle has no login route to send a navigation to.
+        $container->register(BackgroundAwareEntryPoint::class, BackgroundAwareEntryPoint::class)
+            ->setAutowired(true)
+            ->setPublic(true)
+            ->setArgument('$loginRoute', '%admin.route.login%');
 
         $twoFactor = \is_array($config['two_factor'] ?? null) ? $config['two_factor'] : [];
         $twoFactorEnabled = true === ($twoFactor['enabled'] ?? false);

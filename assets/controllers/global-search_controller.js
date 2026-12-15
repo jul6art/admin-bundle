@@ -114,7 +114,8 @@ export default class extends Controller {
             const response = await fetch(`${this.urlValue}?q=${encodeURIComponent(term)}`, {
                 signal: this.pending.signal,
                 credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
+                // A background call (1.53): never remembered as the page to come back to after a sign-in.
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             });
 
             if (!response.ok) {
