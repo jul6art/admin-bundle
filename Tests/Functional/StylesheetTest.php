@@ -945,7 +945,10 @@ final class StylesheetTest extends TestCase
     {
         $css = self::withoutComments(self::components());
 
-        self::assertMatchesRegularExpression('/@media \(pointer: coarse\), \(max-width: 1023px\) \{\s*\.admin-appearance-swatch \{\s*width: 2\.75rem;\s*height: 2\.75rem;\s*\}\s*\.admin-appearance-segment \{[^}]*min-height: 2\.75rem;/s', $css);
+        // ⚠️ `min-width` / `min-height`, pas `width` / `height` : la pastille porte `w-9 h-9`, des utilitaires que le CSS
+        // construit d'un consommateur place APRÈS cette règle — à spécificité égale, ils gagnaient (36 × 36 mesuré à 390
+        // dans devinthedocs avec la 1.53.3). Aucun utilitaire ne pose de `min-*` ici.
+        self::assertMatchesRegularExpression('/@media \(pointer: coarse\), \(max-width: 1023px\) \{\s*\.admin-appearance-swatch \{\s*min-width: 2\.75rem;\s*min-height: 2\.75rem;\s*\}\s*\.admin-appearance-segment \{[^}]*min-height: 2\.75rem;/s', $css);
 
         $form = (string) file_get_contents(\dirname(__DIR__, 2).'/Resources/views/partials/_appearance_form.html.twig');
         self::assertSame(1, substr_count($form, 'admin-appearance-swatch'), 'La pastille d\'une couleur.');

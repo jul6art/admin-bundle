@@ -1626,9 +1626,10 @@
  * densité. Écrit en CSS, comme le reste : les gabarits du bundle ne sont pas scannés par les consommateurs.
  */
 @media (pointer: coarse), (max-width: 1023px) {
+    /* `min-*` : la pastille porte `w-9 h-9`, que le CSS construit place après cette règle et qui gagnaient. */
     .admin-appearance-swatch {
-        width: 2.75rem;
-        height: 2.75rem;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
     }
 
     .admin-appearance-segment {
