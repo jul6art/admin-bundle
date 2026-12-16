@@ -13,6 +13,7 @@ use Jul6Art\AuthBundle\AuthBundle;
 use Jul6Art\CoreBundle\CoreBundle;
 use Jul6Art\DataflowBundle\DataflowBundle;
 use Psr\Log\NullLogger;
+use Symfony\Bundle\FrameworkBundle\Controller\RedirectController;
 use Symfony\Bundle\FrameworkBundle\Controller\TemplateController;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -202,7 +203,7 @@ final class AccountTestKernel extends Kernel
         $routes->add('admin_account_profile_edit', '/admin/account/profile')->controller($screens.'AccountProfileController::edit')->methods(['GET', 'POST']);
         $routes->add('app_account_profile_edit', '/app/account/profile')->controller($screens.'AccountProfileController::edit')->defaults(['_auth_space' => 'customer'])->methods(['GET', 'POST']);
         $routes->add('admin_dashboard', '/admin')->controller(TemplateController::class)->defaults(['template' => 'admin/account/profile.html.twig']);
-        $routes->add('admin_user_show', '/admin/users/{id}')->controller('Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction')->defaults(['path' => '/admin']);
+        $routes->add('admin_user_show', '/admin/users/{id}')->controller(RedirectController::class.'::urlRedirectAction')->defaults(['path' => '/admin']);
 
         $import = 'Jul6Art\DataflowBundle\Import\Web\ImportController::';
         $routes->add('admin_user_index', '/admin/users')->controller(TemplateController::class)->defaults(['template' => 'layout.html.twig']);
@@ -216,6 +217,6 @@ final class AccountTestKernel extends Kernel
         $routes->add('portal_reset_password_request', '/portal/reset-password')->controller($screens.'ResetPasswordController::request')->defaults($portal)->methods(['GET', 'POST']);
         $routes->add('portal_reset_password_check_email', '/portal/reset-password/check-email')->controller($screens.'ResetPasswordController::checkEmail')->defaults($portal)->methods(['GET']);
         $routes->add('portal_reset_password_reset', '/portal/reset-password/reset/{token}')->controller($screens.'ResetPasswordController::reset')->defaults($portal + ['token' => null])->methods(['GET', 'POST']);
-        $routes->add('portal_dashboard', '/portal')->controller('Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction')->defaults(['path' => '/portal/login']);
+        $routes->add('portal_dashboard', '/portal')->controller(RedirectController::class.'::urlRedirectAction')->defaults(['path' => '/portal/login']);
     }
 }
