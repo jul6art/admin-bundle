@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Jul6Art\AdminBundle\DependencyInjection\Compiler;
 
+use Jul6Art\CoreBundle\Doctrine\Type\EncryptedStringType;
 use Jul6Art\CoreBundle\Security\Encryptor;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -42,7 +43,7 @@ final class TwoFactorEncryptionPass implements CompilerPassInterface
 
         $types = $container->hasParameter('doctrine.dbal.connection_factory.types') ? $container->getParameter('doctrine.dbal.connection_factory.types') : [];
         if (!\is_array($types) || !\array_key_exists(self::TYPE, $types)) {
-            throw new \LogicException('admin.two_factor.enabled stores the TOTP secret encrypted (admin-bundle 1.39): declare the type in config/packages/doctrine.yaml, doctrine.dbal.types.encrypted_string: Jul6Art\CoreBundle\Doctrine\Type\EncryptedStringType.');
+            throw new \LogicException('admin.two_factor.enabled stores the TOTP secret encrypted (admin-bundle 1.39): declare the type in config/packages/doctrine.yaml, doctrine.dbal.types.encrypted_string: '.EncryptedStringType::class.'.');
         }
     }
 }

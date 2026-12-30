@@ -37,6 +37,7 @@ use Jul6Art\DataflowBundle\Io\Reader\CsvReader;
 use Jul6Art\DataflowBundle\Io\Writer\CsvWriter;
 use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
 use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
+use Scheb\TwoFactorBundle\SchebTwoFactorBundle;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -290,7 +291,7 @@ class AdminExtension extends Extension implements PrependExtensionInterface
         }
         $bundles = $container->hasParameter('kernel.bundles') ? $container->getParameter('kernel.bundles') : [];
         if (!\is_array($bundles) || !\array_key_exists('SchebTwoFactorBundle', $bundles)) {
-            throw new \LogicException('admin.two_factor.enabled needs Scheb\\TwoFactorBundle\\SchebTwoFactorBundle in config/bundles.php (Symfony Flex adds it on `composer require scheb/2fa-bundle`).');
+            throw new \LogicException('admin.two_factor.enabled needs '.SchebTwoFactorBundle::class.' in config/bundles.php (Symfony Flex adds it on `composer require scheb/2fa-bundle`).');
         }
 
         $exempt = self::stringList($twoFactor['exempt_routes'] ?? []);
