@@ -1011,6 +1011,43 @@ final class StylesheetTest extends TestCase
         }
     }
 
+    /**
+     * What an application on Tailwind 4 takes from `theme.css` in place of the preset: each of these was a visible
+     * difference when it was missing, and none of them an error.
+     */
+    #[DataProvider('themeSettings')]
+    public function testTheThemeSheetHoldsWhatTheTemplatesWereWrittenAgainst(string $expected): void
+    {
+        self::assertStringContainsString($expected, self::withoutComments(self::sheet('theme.css')));
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function themeSettings(): iterable
+    {
+        yield 'dark mode is the account\'s choice' => ['@custom-variant dark (.dark &);'];
+        yield 'hover on a touch screen' => ['@custom-variant hover (&:hover);'];
+        yield 'the accent' => ['--color-accent-600: rgb(var(--accent-600));'];
+        yield 'the shadow of a panel' => ['--shadow-panel:'];
+        yield 'the height of a badge' => ['--text-xs--line-height: 1rem;'];
+        yield 'the ring of a button' => ['--default-ring-width: 3px;'];
+        yield 'the pointer of a button' => ['cursor: pointer;'];
+        yield 'the button of a file field' => ["::file-selector-button {\n    all: revert;"];
+        yield 'the colour of a bare border' => ['border-color: var(--color-gray-200'];
+    }
+
+    /** Every step the preset gives to Tailwind 3 exists in the sheet given to Tailwind 4. */
+    public function testTheThemeSheetAndThePresetDeclareTheSameAccent(): void
+    {
+        $preset = (string) file_get_contents(\dirname(__DIR__, 2).'/assets/tailwind/preset.js');
+        preg_match_all('/--accent-(\d+)/', $preset, $steps);
+        preg_match_all('/--color-accent-(\d+):/', self::sheet('theme.css'), $declared);
+
+        self::assertNotSame([], $steps[1]);
+        self::assertSame(array_values(array_unique($steps[1])), $declared[1]);
+    }
+
     private static function sheet(string $name): string
     {
         return (string) file_get_contents(\dirname(__DIR__, 2).'/assets/styles/'.$name);

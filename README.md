@@ -459,26 +459,41 @@ admin_account_appearance:
 
 ### The theme
 
+Tailwind 4 reads its settings from the stylesheet. The whole entry file:
+
 ```css
 /* assets/styles/app.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss/theme.css';
+@import 'tailwindcss/preflight.css';
+@import '@jul6art/admin-bundle/styles/theme.css';       /* palette, accent, shadows, `dark:` */
 
-@import '@jul6art/admin-bundle/styles/tokens.css';      /* accents, density, contrast, motion */
 @import '@jul6art/admin-bundle/styles/components.css';  /* .panel, .btn-*, .badge-*, .form-* */
+@import '@jul6art/admin-bundle/styles/tokens.css';      /* accents, density, contrast, motion */
+/* datatable-bundle's and dataflow-bundle's stylesheets, when installed */
+
+@import 'tailwindcss/utilities.css' source(none);
+@import './my-theme.css';                               /* wins over the utilities */
+
+@source '../../templates/**/*.html.twig';
+@source '../**/*.js';
+@source '../../vendor/jul6art/{core,admin,datatable}-bundle/assets/**/*.js';
+@source '../../vendor/jul6art/{core,admin,datatable,ui}-bundle/Resources/views/**/*.html.twig';
 ```
 
-```js
-// tailwind.config.js
-module.exports = {
-    presets: [require('./vendor/jul6art/admin-bundle/assets/tailwind/preset.js')],
-    content: ['./templates/**/*.html.twig', './assets/**/*.js', /* + the bundle's assets */],
-};
-```
+> ⚠️ **The bundle's files must be among the `@source`.** A class used only in the bundle's templates
+> is otherwise purged from the production stylesheet — and only from that one.
 
-> ⚠️ **The bundle's `assets/` must be in Tailwind's `content`.** A class used only in the bundle's
-> templates is otherwise purged from the production stylesheet — and only from that one.
+> ⚠️ **No `layer()` on the imports, and the utilities after the components.** A native cascade layer
+> loses to any stylesheet outside it, so Select2 and DataTables would win over the bundles that dress
+> them. Import those two stylesheets before this file.
+
+A theme that repaints `.panel` names `.form-panel` and `.admin-record__steps` with it: they are the
+same box, and Tailwind 4 no longer copies the rules of one onto the others.
+
+Under Tailwind 3, the same stylesheets work without `theme.css`: import them between
+`tailwindcss/components` and `tailwindcss/utilities`, and take the preset in `tailwind.config.js` —
+`presets: [require('./vendor/jul6art/admin-bundle/assets/tailwind/preset.js')]`, the bundle's
+`assets/` and `Resources/views/` in `content`.
 
 Twelve Stimulus controllers ship with it (`appearance`, `theme`, `dropdown`, `collapsible`, `tabs`,
 `sidebar-section`, `toast`, `locale-switcher`, `cookie-consent`, `sidebar`, `password`,

@@ -139,6 +139,21 @@ final class SemanticContrastTest extends TestCase
     }
 
     /**
+     * ⚠️ Tailwind 4 ships the same names with other values: `theme.css` gives it the ones measured here. A step that
+     * differed would leave this whole class green on colours nobody sees.
+     */
+    public function testTheThemeSheetServesTheMeasuredPalette(): void
+    {
+        $theme = (string) file_get_contents(\dirname(__DIR__, 2).'/assets/styles/theme.css');
+
+        foreach (self::PALETTE as $hue => $steps) {
+            foreach ($steps as $step => $hex) {
+                self::assertStringContainsString(\sprintf('--color-%s-%d: %s;', $hue, $step, $hex), $theme);
+            }
+        }
+    }
+
+    /**
      * The `@apply` rules of the three families and the two form inks, keyed by selector.
      *
      * @return array<string, list<string>>
