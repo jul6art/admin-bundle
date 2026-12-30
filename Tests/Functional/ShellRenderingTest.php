@@ -319,6 +319,27 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
         self::assertLessThan($card, $aside, 'L\'aparté précède la carte.');
     }
 
+    /**
+     * **La carte est le repère principal de la page (1.54.1), le seul, et l'aparté reste dehors.** Sans lui, les
+     * lecteurs d'écran n'ont rien où sauter (Lighthouse : `landmark-one-main`). ⚠️ `role="main"`, pas `<main>` :
+     * les projets écrivent `main h1::after` pour les titres de la coquille, et celui de la carte en hériterait.
+     */
+    #[DataProvider('authenticationPages')]
+    public function testTheCardIsTheOnlyMainLandmarkOfAnAuthenticationPage(string $template, string $route): void
+    {
+        $html = $this->render($template, self::BRANDING, route: $route);
+
+        self::assertSame(1, substr_count($html, 'role="main"') + substr_count($html, '<main'));
+        self::assertMatchesRegularExpression('#<div class="w-full max-w-md" role="main">.*<h1#s', $html);
+    }
+
+    public function testTheAsideStaysOutOfTheMainLandmark(): void
+    {
+        $html = $this->render('aside_card.html.twig', self::BRANDING, route: 'admin_security_login');
+
+        self::assertGreaterThan(strpos($html, 'data-project-aside'), strpos($html, 'role="main"'));
+    }
+
     /** Vide par défaut : une page qui ne le remplit pas rend exactement la coquille d'avant 1.24. */
     public function testAnEmptyAsideLeavesTheShellAsItWas(): void
     {
