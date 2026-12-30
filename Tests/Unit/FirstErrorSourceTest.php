@@ -8,21 +8,19 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
- * After a refused submission the cursor waits in the first field in error (1.53): a keyboard or a screen-reader user
- * landed on <body> and had to find what to correct (devinthedocs, 2026-12-15, `form-checklist.md`). Mounted on every
- * form by the application's form theme, it does nothing on a form without error.
- *
- * A source guard: this bundle ships no JavaScript runner.
+ * The cursor in the first field in error is core-bundle's controller since 1.55 (its behaviour is guarded there): the
+ * applications go on importing it from here, and a copy would drift from the only one that is maintained.
  */
 #[CoversNothing]
 final class FirstErrorSourceTest extends TestCase
 {
-    public function testTheFirstFieldInErrorReceivesTheFocus(): void
+    public function testTheControllerIsCoreBundlesOwn(): void
     {
-        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/assets/controllers/first-error_controller.js');
+        $root = \dirname(__DIR__, 2);
+        $source = (string) file_get_contents($root.'/assets/controllers/first-error_controller.js');
 
-        self::assertStringContainsString("this.element.querySelector('[aria-invalid=\"true\"]')", $source);
-        self::assertStringContainsString('queueMicrotask(', $source, 'Après le montage d\'un Select2, comme autofocus.');
-        self::assertStringContainsString("'.select2-selection'", $source, 'Un Select2 reçoit le focus par sa sélection, le <select> est caché.');
+        self::assertStringContainsString("export { default } from '@jul6art/core-bundle/controllers/first-error_controller';", $source);
+        self::assertStringNotContainsString('extends Controller', $source);
+        self::assertFileExists($root.'/vendor/jul6art/core-bundle/assets/controllers/first-error_controller.js');
     }
 }
