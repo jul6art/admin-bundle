@@ -117,8 +117,8 @@
  * ⚠️ `[class~='p-0']` and not `.p-0`: Tailwind reads a class selector as part
  * of that utility, and copied this whole rule into every rule that
  * `@apply`s `p-0` (seen on `.form-control[type="checkbox"]`). */
-[data-density='cozy'] .panel:not([class~='p-0'], .dt-container, :has(> table, > .dt-container)),
-[data-density='compact'] .panel:not([class~='p-0'], .dt-container, :has(> table, > .dt-container)) {
+[data-density='cozy'] :is(.panel, .form-panel, .admin-record__steps):not([class~='p-0'], .dt-container, :has(> table, > .dt-container)),
+[data-density='compact'] :is(.panel, .form-panel, .admin-record__steps):not([class~='p-0'], .dt-container, :has(> table, > .dt-container)) {
     padding: var(--density-panel-p);
 }
 
@@ -132,7 +132,7 @@ html[data-font='xl'] { font-size: 19px; }
  * Stronger than a faint border tweak so the change is actually perceptible:
  * darker + thicker borders, a wider focus-ring offset, and de-muted secondary
  * text. */
-[data-contrast='high'] .panel,
+[data-contrast='high'] :is(.panel, .form-panel, .admin-record__steps),
 [data-contrast='high'] .form-control {
     border-color: rgb(51 65 85); /* slate-700 */
     border-width: 2px;
@@ -147,7 +147,7 @@ html[data-font='xl'] { font-size: 19px; }
 }
 
 /* Dark theme keeps the same intent with light-on-dark tones. */
-.dark[data-contrast='high'] .panel,
+.dark[data-contrast='high'] :is(.panel, .form-panel, .admin-record__steps),
 .dark[data-contrast='high'] .form-control {
     border-color: rgb(203 213 225); /* slate-300 */
 }

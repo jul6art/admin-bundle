@@ -4,1578 +4,1601 @@
  * Écrits avec `@apply`, donc traités par le Tailwind de l'application — c'est ce qui permet à un
  * projet de garder ses propres réglages (rayons, ombres, police) sans forker la feuille.
  *
- * ⚠️ Le répertoire `assets/` de ce bundle doit figurer dans le `content` de `tailwind.config.js`,
- * sinon les classes qui n'apparaissent QUE dans les gabarits du bundle sont purgées — et
- * uniquement en production.
+ * ⚠️ Le répertoire `assets/` de ce bundle doit figurer dans les `@source` de l'application (dans le
+ * `content` de `tailwind.config.js` sous Tailwind 3), sinon les classes qui n'apparaissent QUE dans
+ * les gabarits du bundle sont purgées — et uniquement en production.
+ *
+ * ⚠️ Cette feuille s'importe AVANT les utilitaires : aucune règle n'est dans un `@layer`, c'est donc
+ * l'ordre des imports qui laisse un `p-0` ou un `hidden` posé dans un gabarit l'emporter. Tailwind 4
+ * rend `@layer` en couche CSS native, qui perdrait contre les feuilles de Select2 et de DataTables.
  *
  * La couleur `accent-*` n'est pas une couleur Tailwind : elle est définie par les variables
- * `--accent-*` de `tokens.css`, que l'attribut `data-accent` échange. Le préréglage
- * `tailwind/preset.js` la déclare.
+ * `--accent-*` de `tokens.css`, que l'attribut `data-accent` échange. `theme.css` la déclare
+ * (`tailwind/preset.js` sous Tailwind 3).
  */
 
-@layer components {
-    /*
-     * Les deux variantes du logo, quand `admin.branding.logo_dark` est renseigné : l'une est
-     * masquée selon le thème. Le gabarit rend les DEUX images et laisse le CSS trancher.
-     *
-     * ⚠️ **Des classes NOMMÉES et non `dark:hidden` / `dark:block`.** Les utilitaires Tailwind ne
-     * sont générés que s'ils apparaissent dans le contenu SCANNÉ, et les trois projets qui
-     * prennent ce socle ne mettent que `ui-bundle` dans leur `TEMPLATE_BUNDLES` : les gabarits
-     * d'`admin-bundle` ne sont pas scannés. Un `dark:hidden` écrit ici serait donc une classe
-     * inerte — balisage juste, aucune règle derrière, et le mauvais logo servi. Une règle écrite
-     * dans CETTE feuille est en revanche toujours émise, puisque la feuille est compilée.
-     *
-     * ⚠️ Pourquoi le CSS et non un choix en Twig : le script anti-FOUC de `base.html.twig` peut
-     * basculer la classe `dark` APRÈS le rendu serveur (un compte en thème « système » se résout
-     * dans le navigateur). Un choix fait en Twig serait alors le mauvais, et figé.
-     */
-    .admin-logo-light {
-        display: block;
-    }
-
-    .admin-logo-dark {
-        display: none;
-    }
-
-    .dark .admin-logo-light {
-        display: none;
-    }
-
-    .dark .admin-logo-dark {
-        display: block;
-    }
-
-    /*
-     * Les cibles tactiles des lignes cliquables de la coquille : entrée de menu, ligne du menu de
-     * compte, en-tête de section.
-     *
-     * ⚠️ **44 px au doigt, la densité d'origine à la souris.** `py-2` seul donne 36 px (8 + 20 + 8),
-     * ce qui échoue WCAG 2.5.5 et la checklist mobile de l'écosystème. Au-dessus de `lg` le
-     * pointeur est précis, et remonter la densité du bureau changerait le rendu de tous les
-     * produits qui prennent cette coquille — une décision d'esthétique, pas d'accessibilité.
-     *
-     * ⚠️ **Écrit en CSS et NON en `py-3 lg:py-2` dans les gabarits, et cette version-là a été
-     * livrée puis reprise.** Un utilitaire Tailwind n'existe que s'il apparaît dans le contenu
-     * SCANNÉ ; les consommateurs ne mettent que `ui-bundle` dans leur `TEMPLATE_BUNDLES`, donc les
-     * gabarits d'ici ne sont pas scannés. Mesuré chez un consommateur le 2026-09-03 : `.py-3`
-     * existait (utilisé ailleurs dans SES gabarits) mais `.lg\:py-2` **était absent** — le
-     * relèvement s'appliquait donc au bureau AUSSI, exactement l'effet qu'on voulait éviter, et
-     * en silence.
-     *
-     * La leçon est la même que pour `.admin-logo-*` juste au-dessus : **dans un bundle, le CSS se
-     * livre en CSS.** Un utilitaire dépend de la configuration du consommateur ; une règle écrite
-     * ne dépend de rien.
-     */
-    .admin-touch-row {
-        padding-top: 0.75rem;
-        padding-bottom: 0.75rem;
-    }
-
-    /* La bascule du menu de compte, plus serrée : elle vit dans un en-tête de 56 px. */
-    .admin-touch-tight {
-        padding-top: 0.625rem;
-        padding-bottom: 0.625rem;
-    }
-
-    /*
-     * La sortie (`partials/_logout_form.html.twig`) est le BOUTON d'un formulaire POST, avec
-     * l'apparence du lien qu'il remplace. Tailwind 4 rend à un bouton le curseur par défaut ; dans
-     * le menu de compte, il prend la ligne entière, comme les liens voisins.
-     */
-    .admin-logout {
-        cursor: pointer;
-    }
-
-    .admin-logout-row {
-        width: 100%;
-        text-align: start;
-    }
-
-    .panel {
-        @apply bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm;
-        padding: var(--density-panel-p);
-    }
-
-    /*
-     * ⚠️ **A panel had NO padding in the default density** — reported by a cegeta review on
-     * 2026-09-23: not one `.panel` of its customer space had any. `--density-panel-p` was declared
-     * for all three densities, and only cozy and compact applied it (`tokens.css`); comfortable
-     * relied on each template writing its own `p-*`, and a template that did not rendered its text
-     * against the border.
-     *
-     * The padding is written HERE, inside the layer, and that is the point: a `p-*` utility on the
-     * element still wins (utilities come after components), so `panel p-4` keeps its 16 px and
-     * nothing that already chose a padding moves.
-     *
-     * ⚠️ **A panel that hosts a table stays flush**: its rows carry their own padding
-     * (`.dt-layout-row` is `px-4 py-3`, a cell has its `px-*`) and its borders run edge to edge.
-     * Padding the panel would double the gutter and inset every rule line. `:where()` keeps the
-     * exemption at the weight of `.panel` alone, so a `p-*` utility still overrides it. A flush
-     * panel of another shape (a header strip, a calendar grid) says so with `p-0`.
-     */
-    .panel:where(.dt-container, :has(> table, > .dt-container)) {
-        padding: 0;
-    }
-
-    /*
-     * La coquille des quatre pages d'AUTHENTIFICATION — et le seul endroit du thème qui doit
-     * défiler tout seul.
-     *
-     * ⚠️ **Le défaut corrigé (2026-09-06) : sur une fenêtre basse, les boutons étaient
-     * inatteignables.** Deux causes se cumulaient, et il fallait les deux pour que ça casse :
-     *
-     * 1. `<html class="fixed-html">` — que la base de ce bundle posait alors sur TOUTE page ; seul
-     *    le layout la pose depuis 1.23.1 — est là pour le layout d'administration, qui gère son
-     *    propre défilement dans ses colonnes. Les projets la traduisent par `max-height: 100vh;
-     *    overflow-y: hidden`. La page ne défilait donc pas.
-     * 2. La carte était centrée par `justify-content: center`. ⚠️ **C'est le piège classique du
-     *    centrage en flexbox** : quand l'enfant dépasse, il dépasse des DEUX côtés, et le
-     *    dépassement du HAUT n'est pas atteignable — aucun défilement ne remonte avant le bord de
-     *    départ d'un conteneur. Même dans une zone défilante, le haut de la carte reste coupé.
-     *
-     * ⚠️ Le correctif tient en deux décisions. La coquille devient sa PROPRE zone de défilement
-     * (`overflow-y: auto`), ce qui la rend indépendante de ce que `fixed-html` fait au document —
-     * donc valable dans tous les projets, quels que soient leurs réglages. Et le centrage passe par
-     * `margin: auto` sur l'enfant plutôt que par `justify-content` : `margin: auto` centre quand il
-     * reste de la place et se réduit à zéro quand il n'y en a plus, ce qui laisse la totalité du
-     * contenu accessible au défilement.
-     *
-     * ⚠️ `100dvh` et non `100vh` : sur mobile, `100vh` compte la barre d'adresse comme si elle
-     * n'existait pas, et ampute la hauteur utile de la valeur exacte qu'on cherche à mesurer.
-     * `100vh` reste en repli pour les navigateurs qui ignorent l'unité dynamique.
-     */
-    .auth-shell {
-        @apply flex flex-col items-center px-4 py-12;
-
-        max-height: 100vh;
-        max-height: 100dvh;
-        min-height: 100vh;
-        min-height: 100dvh;
-        overflow-y: auto;
-    }
-
-    /*
-     * ⚠️ `margin-block: auto` sur les enfants DIRECTS — c'est ce qui remplace `justify-center`.
-     * Posé sur la coquille, il ne centrerait rien ; posé ici, il répartit l'espace restant au-dessus
-     * et au-dessous, et disparaît dès que le contenu réclame toute la hauteur.
-     */
-    .auth-shell > * {
-        margin-block: auto;
-        flex-shrink: 0;
-    }
-
-    /* All buttons share a consistent accent focus ring; `focus-visible:outline-none`
-     * suppresses the browser's native `outline: auto` ring, which Chrome renders
-     * as a two-tone blue + white halo on dark backgrounds.
-     * No `ring-offset` on purpose — a white offset would re-introduce a light gap
-     * in dark mode.
-     *
-     * ⚠️ The hover is accent-700, not 500 (since 1.20.2): white on accent-500 measured 4.47 for
-     * indigo, 4.23 violet, 3.67 rose, 2.77 sky, 2.54 emerald, 2.49 teal and 2.15 amber — every
-     * accent below AA while the pointer is on the label. 500 stays the focus ring. */
-    .btn-primary {
-        @apply inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500;
-    }
-
-    .btn-secondary {
-        @apply inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-400 dark:hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500;
-    }
-
-    /*
-     * The three semantic buttons, each at the lightest step that holds AA (4.5:1) in EVERY state.
-     * Measured on 2026-09-23 (WCAG relative luminance, Tailwind 3.4 palette):
-     *
-     *   .btn-warning  white on amber-500 2.15, hover amber-400 1.67
-     *                 → amber-950 text on the SAME amber: 6.97, hover 8.97
-     *   .btn-success  white on emerald-600 3.77, hover emerald-500 2.54
-     *                 → white on emerald-700 5.48, hover emerald-800 7.68
-     *   .btn-danger   white on red-600 4.83, but hover red-500 3.76
-     *                 → hover red-700 6.47, resting colour untouched
-     *
-     * ⚠️ **The hover goes DARKER on danger and success, as on `.btn-primary`.** A white label
-     * on a ramp whose resting step is the lightest that passes has nowhere lighter to go: a
-     * hover one step up is by construction below the threshold, and a label is read while the
-     * pointer is on it.
-     *
-     * ⚠️ **Warning keeps its amber and changes its ink.** No amber step carries white text before
-     * 700, which is brown, and a warning button that stops looking amber no longer reads as a
-     * warning. Dark text on amber is the usual answer for the same reason, and dark ink only
-     * gains from a lighter background, so this hover stays lighter.
-     *
-     * `Tests/Unit/SemanticContrastTest` reads these rules, not a copy of them: a class changing
-     * its step here is measured on the step it now renders.
-     */
-    .btn-danger {
-        @apply inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500;
-    }
-
-    .btn-warning {
-        @apply inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400;
-    }
-
-    /* `emerald` et non `green` : c'est la couleur de `.badge-active` juste en dessous, et celle de
-     * l'action « Activer » des tableaux (`text-emerald-600`). Une action porte la même couleur
-     * partout où elle apparaît — un « Activer » vert dans un menu de ligne et gris sur la fiche
-     * de la même entité se lit comme deux actions différentes. */
-    .btn-success {
-        @apply inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500;
-    }
-
-    /* Every `.badge-*` is `whitespace-nowrap`: a badge is a label, never a paragraph. Without it, a
-     * badge sitting next to a `truncate` label in a flex row is squeezed and wraps "Site client"
-     * over two lines — a pill two lines high. Only `.badge` had the rule, and screens write the
-     * variant alone (an enum's `badgeClass()`), so no badge on a detail page was protected. */
-    .badge-active {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-800;
-    }
-
-    /* Muted is not illegible: slate-500 on slate-100 measured 4.34 and slate-400 on slate-700
-     * 4.04 (2026-09-23). An "inactive" badge is a label someone reads, not a disabled control,
-     * so the WCAG exemption for inactive components does not cover it. One step darker in
-     * light (6.92), one lighter in dark (6.97); `.badge-neutral` stays the stronger grey. */
-    .badge-inactive {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-600;
-    }
-
-    /*
-     * Les quatre variantes que `active` / `inactive` ne couvrent pas.
-     *
-     * ⚠️ Elles ne sont pas un ajout de confort : un projet consommateur écrivait déjà
-     * `badge-warning` pour un équipement « à remplacer », et cette classe n'existait nulle part —
-     * donc un `<span>` en texte nu au milieu d'une fiche stylée, sans que rien ne lève. Une
-     * machine à états à neuf états (work orders) rendait le manque intenable.
-     *
-     * Les palettes sont celles des boutons homologues — `.btn-warning` est `amber`, `.btn-danger`
-     * est `red` — pour qu'un ÉTAT et l'ACTION qui y mène portent la même couleur. C'est la règle
-     * « couleurs et icônes » des checklists, appliquée aux badges.
-     */
-    .badge-info {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400 ring-sky-200 dark:ring-sky-800;
-    }
-
-    .badge-warning {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 ring-amber-200 dark:ring-amber-800;
-    }
-
-    /*
-     * Les trois dernières, ajoutées le 2026-09-06 — et le motif est EXACTEMENT celui décrit
-     * quatre classes plus haut.
-     *
-     * ⚠️ Un projet consommateur écrivait `badge-success` dans ONZE énumérations, `badge-violet` et
-     * `badge-accent` dans une douzième, et aucune des trois n'existait : des `<span>` nus au milieu
-     * de fiches stylées, sans que rien ne lève. La famille `.badge-*` était incomplète, et
-     * l'incomplétude d'une famille se paie chez ceux qui l'utilisent.
-     *
-     * ⚠️ **Le défaut ne se voyait que sur les FICHES.** Les tables passent par le rendu JavaScript
-     * du datatable-bundle, qui a sa propre palette et fonctionne : une même valeur portait donc une
-     * pastille dans la liste et rien du tout sur la fiche.
-     *
-     * `badge-success` est le vert d'`.badge-active` — c'est délibéré : « actif » et « réussi »
-     * partagent une couleur dans tous les produits, et deux verts différents pour deux idées
-     * voisines se liraient comme une erreur.
-     */
-    .badge-success {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-800;
-    }
-
-    .badge-violet {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 ring-violet-200 dark:ring-violet-800;
-    }
-
-    .badge-accent {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 ring-accent-200 dark:ring-accent-800;
-    }
-
-    /*
-     * Les blocs d'alerte — un avertissement qui RESTE sur la page.
-     *
-     * Le bundle publiait `.badge-*` (une pastille dans une ligne) et le partial `_toasts` (un
-     * message éphémère), et rien entre les deux. Or un état durable — « cet espace est fermé »,
-     * « cette facture est en litige » — n'est ni l'un ni l'autre : il doit rester visible tant que
-     * l'état dure.
-     *
-     * Les trois produits l'écrivaient donc chacun en Tailwind inline, et l'un d'eux a écrit
-     * `class="alert-warning"` en croyant la classe fournie : elle n'existait nulle part, la
-     * bannière s'affichait **sans aucune mise en forme**, et le test qui la gardait
-     * (`assertSelectorExists('.alert-warning')`) passait très bien. Écrire une classe ne la
-     * dessine pas — c'est la même leçon que les quatre variantes de badge, au même endroit.
-     *
-     * `flex items-start gap-3` : l'icône est réservée comme pour les boutons, donc
-     * `<i class="fa-solid fa-triangle-exclamation"></i> <span>…</span>` suffit. `items-start` et
-     * non `items-center`, parce qu'un message d'alerte tient souvent sur deux lignes et que
-     * l'icône doit rester à hauteur de la PREMIÈRE.
-     *
-     * La palette est celle des `.badge-*` correspondants : une même cause porte la même couleur
-     * partout où elle apparaît.
-     */
-    .alert-info {
-        @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-sky-50 dark:bg-sky-950 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300;
-    }
-
-    .alert-success {
-        @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300;
-    }
-
-    .alert-warning {
-        @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300;
-    }
-
-    .alert-danger {
-        @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300;
-    }
-
-    .badge-danger {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 ring-red-200 dark:ring-red-800;
-    }
-
-    /* Le gris SOUTENU, à distinguer d'`inactive` : « en pause » n'est pas « désactivé ». */
-    .badge-neutral {
-        @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 ring-slate-300 dark:ring-slate-500;
-    }
-
-    .form-panel {
-        @apply panel p-6 sm:p-8;
-    }
-
-    .form-grid {
-        @apply space-y-5;
-    }
-
-    .form-field {
-        @apply space-y-1.5;
-    }
-
-    .form-label {
-        @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
-    }
-
-    /*
-     * Le marqueur d'obligation.
-     *
-     * ⚠️ Symfony pose la classe `required` sur le label d'un champ obligatoire, et c'est tout ce
-     * qu'il fait : une classe que rien ne dessine ne dessine RIEN. Sans cette règle, un formulaire
-     * n'annonce pas ce qu'il exige, et l'utilisateur l'apprend en le soumettant. Vu sur tous les
-     * formulaires d'un projet consommateur le 2026-08-26 — `class="form-label required"` dans le
-     * DOM, `content: none` en style calculé.
-     *
-     * Le marqueur est ici plutôt que dans un gabarit parce que la classe l'est aussi : celui qui
-     * publie `.form-label` publie ce qui va avec.
-     *
-     * ⚠️ **Its ink is measured, like any text** (`SemanticContrastTest`). It was `red-500` in both
-     * themes: 3.76 on a white panel, 3.44 on the page, 3.89 on a dark panel — below AA everywhere.
-     * `red-600` passes on a panel (4.83) and not on the page (4.41), where a filter bar puts its
-     * labels; `red-700` holds 5.91 or more on both. The dark theme needs its own step, since a
-     * darker red only loses contrast on slate: `red-400`, 5.29 on a dark panel. These are the two
-     * steps `.form-error` already uses, so the marker and the message a refused field shows are
-     * the same red.
-     */
-    .form-label.required::after {
-        @apply text-red-700 dark:text-red-400;
-        content: '*';
-        margin-inline-start: 0.125rem;
-    }
-
-    .form-control {
-        @apply w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:border-transparent focus:ring-2 focus:ring-accent-500;
-    }
-
-    /* ⚠️ **A disabled or read-only field reads as one** (1.50): drawn like an editable field — same white, same ink —
-     * it invited a typing the browser then refused without a word (a code locked once created). Written after
-     * `.form-control` so it wins at equal specificity. The grey text keeps 4.5:1 on its background in both themes. */
-    .form-control:disabled,
-    .form-control[readonly] {
-        @apply bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 cursor-not-allowed;
-    }
-
-    /* ⚠️ **iOS ZOOME sur tout champ de moins de 16 px**, à chaque mise au point — comportement
-     * natif de Safari, pas un réglage. `.form-control` est en `text-sm` (14 px), donc chaque
-     * champ de `/app` et `/admin` faisait sauter la page et laissait l'utilisateur à un niveau de
-     * zoom qu'il devait défaire à la main. Signalé par cegeta le 2026-09-08.
-     *
-     * ⚠️ **Ciblé sur `pointer: coarse`, et non appliqué partout.** Le zoom n'arrive que sur un
-     * appareil tactile ; passer les 14 px à 16 px sur tous les écrans changerait la densité de
-     * chaque formulaire des trois produits pour corriger un défaut qui ne s'y produit pas. La
-     * requête média dit exactement où le défaut existe.
-     *
-     * ⚠️ **…and below `lg` as well (2026-09-23).** `pointer: coarse` alone left the rule invisible
-     * to every check made in a narrowed desktop window or an emulator with a fine pointer — a
-     * review measured 14 px at 360 px and could not tell the fix existed. The mobile width is the
-     * same `lg` step the touch targets below use, so a phone-sized layout gets phone-sized fields
-     * whatever the pointer says, and the desktop density — the reason for the 14 px — is kept.
-     *
-     * ⚠️ **`input.` / `select.` / `textarea.` and not the bare class**: one element more of
-     * specificity than a `text-sm` utility, so a template that writes `form-control text-sm`
-     * cannot bring the zoom back. The header search field is in the list for the same reason — it
-     * is an `<input>` like any other, and Safari zooms on it too.
-     *
-     * ⚠️ **`select.form-select` too (2026-09-23)**: the class only carried a `min-height`, so a
-     * `<select class="form-select text-sm">` stayed at 14 px and Safari zoomed on it.
-     *
-     * ⚠️ `16px` en dur et non `text-base` : Tailwind pourrait recalculer `text-base` selon
-     * l'échelle de police du compte (`--font-scale`), et une échelle « petite » ramènerait sous
-     * les 16 px — donc rétablirait le zoom, pour les seuls comptes qui ont choisi de petits
-     * caractères. Le seuil de Safari est absolu, la valeur doit l'être aussi. */
-    @media (pointer: coarse), (max-width: 1023px) {
-        .form-control,
-        input.form-control,
-        .form-control[type="text"],
-        select.form-control,
-        select.form-select,
-        textarea.form-control,
-        input.admin-search-input {
-            font-size: 16px;
-        }
-    }
-
-    /* When a checkbox is rendered inside a `_erp_lines_collection` cell the
-     * partial blindly applies `.form-control` — the default width:100% turns
-     * the box into a stretched rectangle. Restore native checkbox sizing. */
-    .form-control[type="checkbox"] {
-        @apply w-auto h-4 p-0 align-middle;
-    }
-
-    /* Native <select> keep `appearance: auto`, so
-     * the browser paints its OWN focus border (light → looks white in dark
-     * mode) on top of the `.form-control` accent ring; text inputs don't.
-     * Neutralise the native chrome so a focused select shows only the accent
-     * ring (parity with inputs), and re-inject a CSS chevron for the arrow. */
-    select.form-control {
-        @apply appearance-none bg-no-repeat pr-9;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2394a3b8' stroke-width='1.75'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
-        background-position: right 0.6rem center;
-        background-size: 1.1em 1.1em;
-    }
-
-    /* ⚠️ **A list box has no drop-down arrow.** A `<select multiple>`, or one whose `size` shows
-     * more than one row, renders its options in place: the chevron above painted an arrow over
-     * the first option that opened nothing, and `pr-9` kept a gutter for it. One attribute of
-     * specificity above `select.form-control`, so the reset wins inside the same layer.
-     * `size="0"` and `size="1"` are the drop-down itself and keep the chevron. */
-    select.form-control[multiple],
-    select.form-control[size]:not([size="0"], [size="1"]) {
-        @apply pr-3;
-        background-image: none;
-    }
-
-    .form-control-error {
-        @apply border-red-300 ring-1 ring-red-100 focus:ring-red-500;
-    }
-
-    .form-error {
-        @apply text-xs text-red-700 dark:text-red-400;
-    }
-
-    .form-actions {
-        @apply flex flex-wrap items-center gap-3 border-t border-slate-200 dark:border-slate-700 pt-5;
-    }
-
-    /* The new password and its confirmation are two rows of the form like any other: the same 20 px as
-       `.form-grid` between them (audit of 2026-12-06 — 12 px here, 20 px around, read as a misalignment). */
-    .password-repeat-grid {
-        @apply grid grid-cols-1 gap-5;
-    }
-
-    .role-choice-grid {
-        @apply grid grid-cols-1 gap-2 sm:grid-cols-3;
-    }
-
-    .role-choice-item {
-        @apply block;
-    }
-
-    .role-choice-input {
-        @apply sr-only;
-    }
-
-    .role-choice-label {
-        @apply block rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors min-h-[58px];
-    }
-
-    .role-choice-input:checked + .role-choice-label {
-        @apply border-accent-300 dark:border-accent-600 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300;
-    }
-
-    .role-choice-input:focus-visible + .role-choice-label {
-        @apply ring-2 ring-accent-500 ring-offset-1;
-    }
-
-    /* ── Help text ─────────────────────────────────────────── */
-    .form-help {
-        @apply mt-0 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed;
-    }
-
-    /* Font Awesome impose `line-height: 1` à ses icônes — 12px ici — alors que le texte d'aide est
-     * en `leading-relaxed`, soit 19,5px. `items-start` alignant les deux boîtes par le HAUT, le
-     * centre de l'icône se retrouve (19,5 − 12) / 2 = 3,75px AU-DESSUS du centre de la première
-     * ligne : mesuré à l'écran, l'icône flottait visiblement trop haut. Le décalage la repose
-     * dessus (écart résiduel 0,25px).
-     *
-     * ⚠️ Pas `items-center` sur le parent : le texte d'aide passe sur plusieurs lignes, et le
-     * centrage porterait alors sur le BLOC — l'icône descendrait au milieu du paragraphe. Le
-     * décalage, lui, reste juste quel que soit le nombre de lignes.
-     *
-     * ⚠️ Corollaire pour les gabarits : ne rien ajouter sur l'icône elle-même. Un `mt-0.5` posé à
-     * la main pour compenser le même défaut s'AJOUTE à ce décalage et la fait passer trop bas. */
-    .form-help i {
-        @apply relative top-1;
-    }
-
-    /* ── Fieldset sections ─────────────────────────────────── */
-    .form-fieldset {
-        @apply relative rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 px-5 pt-6 pb-5 space-y-5;
-        /* Override the UA stylesheet's `min-width: min-content` on
-         * <fieldset> — without it, a child with `min-width: 1000px`
-         * (e.g. the ERP lines table inside `_erp_lines_collection`)
-         * forces the fieldset to grow past its parent and breaks the
-         * `max-w-5xl` layout, causing horizontal overflow on mobile. */
-        min-width: 0;
-    }
-
-    .form-fieldset > legend {
-        @apply px-2 -ml-1 text-[11px] font-semibold uppercase tracking-widest text-accent-600 dark:text-accent-400;
-    }
-
-    /* ── Toggle switch (CheckboxType) ──────────────────────── */
-    .form-field-checkbox {
-        @apply space-y-1;
-    }
-
-    .toggle-row {
-        @apply inline-flex items-center gap-3 cursor-pointer select-none;
-    }
-
-    .toggle-switch {
-        @apply relative inline-flex h-6 w-11 flex-shrink-0 items-center;
-    }
-
-    .toggle-switch-input {
-        @apply sr-only;
-    }
-
-    .toggle-switch-track {
-        @apply pointer-events-none absolute inset-0 rounded-full bg-slate-300 dark:bg-slate-600 transition-colors;
-    }
-
-    .toggle-switch-track::after {
-        content: '';
-        @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform;
-    }
-
-    .toggle-switch-input:checked + .toggle-switch-track {
-        @apply bg-accent-600;
-    }
-
-    .toggle-switch-input:checked + .toggle-switch-track::after {
-        transform: translateX(1.25rem);
-    }
-
-    .toggle-switch-input:focus-visible + .toggle-switch-track {
-        @apply ring-2 ring-accent-500 ring-offset-1 dark:ring-offset-slate-800;
-    }
-
-    /* ⚠️ **A locked switch reads as one**, like `.form-control:disabled` (1.50): drawn like a live switch, the channels a
-     * product always sends (cegeta's account-security notifications) looked adjustable, and the click did nothing. The
-     * whole row is the target, so it refuses the pointer too. */
-    .toggle-switch-input:disabled + .toggle-switch-track {
-        @apply opacity-50 cursor-not-allowed;
-    }
-
-    .toggle-row:has(.toggle-switch-input:disabled),
-    .toggle-switch:has(.toggle-switch-input:disabled) {
-        @apply cursor-not-allowed;
-    }
-
-    .toggle-label {
-        @apply text-sm font-medium text-slate-700 dark:text-slate-200;
-    }
-
-    /* ── Dropzone (FileType) ───────────────────────────────── */
-    .dropzone-area {
-        @apply relative block rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 px-6 py-8 text-center transition-colors cursor-pointer;
-    }
-
-    .dropzone-area:hover {
-        @apply border-accent-400 bg-accent-50/40 dark:border-accent-500 dark:bg-accent-900/20;
-    }
-
-    .dropzone-area.is-dragging {
-        @apply border-accent-500 bg-accent-50 dark:bg-accent-900/30;
-    }
-
-    .dropzone-area-error {
-        @apply border-red-300 bg-red-50/60 dark:border-red-700 dark:bg-red-900/20;
-    }
-
-    .dropzone-input {
-        @apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
-    }
-
-    .dropzone-body {
-        @apply flex flex-col items-center gap-2 pointer-events-none;
-    }
-
-    .dropzone-icon {
-        @apply flex h-12 w-12 items-center justify-center rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-300 text-xl;
-    }
-
-    .dropzone-text {
-        @apply text-sm text-slate-600 dark:text-slate-300 space-y-0.5;
-    }
-
-    .dropzone-primary {
-        @apply block font-medium text-slate-900 dark:text-slate-100;
-    }
-
-    .dropzone-secondary {
-        @apply block text-xs text-accent-600 dark:text-accent-400 underline;
-    }
-
-    .dropzone-preview {
-        @apply flex items-center gap-4 text-left;
-    }
-
-    .dropzone-preview-img {
-        @apply w-16 h-16 rounded-lg object-cover border border-slate-200 dark:border-slate-700;
-    }
-
-    .dropzone-preview-meta {
-        @apply flex-1 min-w-0;
-    }
-
-    .dropzone-preview-name {
-        @apply text-sm font-medium text-slate-900 dark:text-slate-100 truncate;
-    }
-
-    .dropzone-preview-size {
-        @apply text-xs text-slate-500 dark:text-slate-400;
-    }
-
-    .dropzone-clear {
-        @apply relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors;
-    }
-
-    /* ── Avatar upload variant ─────────────────────────────── */
-    .avatar-upload {
-        @apply flex items-center gap-5;
-    }
-
-    .avatar-upload-preview {
-        @apply relative w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-xl font-bold bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-300 ring-2 ring-slate-200 dark:ring-slate-700 flex-shrink-0;
-    }
-
-    .avatar-upload-preview img {
-        @apply w-full h-full object-cover;
-    }
-
-    .avatar-upload-dropzone {
-        @apply relative flex-1 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-left transition-colors cursor-pointer;
-    }
-
-    .avatar-upload-dropzone:hover {
-        @apply border-accent-400 bg-accent-50/40 dark:border-accent-500 dark:bg-accent-900/20;
-    }
-
-    .avatar-upload-dropzone.is-dragging {
-        @apply border-accent-500 bg-accent-50 dark:bg-accent-900/30;
-    }
-
-    .avatar-upload-input {
-        @apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
-    }
-
-    .avatar-upload-label {
-        @apply flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200 pointer-events-none;
-    }
-
-    .avatar-upload-label i {
-        @apply text-accent-500 dark:text-accent-300;
-    }
-
-    /* ── Color picker (TextType with attr.type=color) ──────── */
-    .color-picker {
-        @apply flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 transition-colors;
-    }
-
-    .color-picker:hover {
-        @apply border-accent-300 dark:border-accent-500;
-    }
-
-    .color-picker-native {
-        @apply w-12 h-12 rounded-lg border-2 border-slate-200 dark:border-slate-600 cursor-pointer bg-transparent p-0;
-        flex-shrink: 0;
-    }
-
-    .color-picker-native::-webkit-color-swatch-wrapper {
-        padding: 2px;
-        border-radius: 0.375rem;
-    }
-
-    .color-picker-native::-webkit-color-swatch {
-        border: 0;
-        border-radius: 0.25rem;
-    }
-
-    .color-picker-native::-moz-color-swatch {
-        border: 0;
-        border-radius: 0.25rem;
-    }
-
-    .color-picker-hex {
-        @apply font-mono text-sm uppercase text-slate-700 dark:text-slate-200 font-semibold tracking-wide;
-    }
-
-    /* Le champ grandit avec ce qu'on y écrit : `field-sizing: content` fait le travail, et
-       `resize-none` retire alors la poignée, devenue inutile. `max-h` borne la croissance —
-       sans elle, un message long pousse le bouton d'envoi hors de l'écran. */
+/*
+ * Les deux variantes du logo, quand `admin.branding.logo_dark` est renseigné : l'une est
+ * masquée selon le thème. Le gabarit rend les DEUX images et laisse le CSS trancher.
+ *
+ * ⚠️ **Des classes NOMMÉES et non `dark:hidden` / `dark:block`.** Les utilitaires Tailwind ne
+ * sont générés que s'ils apparaissent dans le contenu SCANNÉ, et les trois projets qui
+ * prennent ce socle ne mettent que `ui-bundle` dans leur `TEMPLATE_BUNDLES` : les gabarits
+ * d'`admin-bundle` ne sont pas scannés. Un `dark:hidden` écrit ici serait donc une classe
+ * inerte — balisage juste, aucune règle derrière, et le mauvais logo servi. Une règle écrite
+ * dans CETTE feuille est en revanche toujours émise, puisque la feuille est compilée.
+ *
+ * ⚠️ Pourquoi le CSS et non un choix en Twig : le script anti-FOUC de `base.html.twig` peut
+ * basculer la classe `dark` APRÈS le rendu serveur (un compte en thème « système » se résout
+ * dans le navigateur). Un choix fait en Twig serait alors le mauvais, et figé.
+ */
+.admin-logo-light {
+    display: block;
+}
+
+.admin-logo-dark {
+    display: none;
+}
+
+.dark .admin-logo-light {
+    display: none;
+}
+
+.dark .admin-logo-dark {
+    display: block;
+}
+
+/*
+ * Les cibles tactiles des lignes cliquables de la coquille : entrée de menu, ligne du menu de
+ * compte, en-tête de section.
+ *
+ * ⚠️ **44 px au doigt, la densité d'origine à la souris.** `py-2` seul donne 36 px (8 + 20 + 8),
+ * ce qui échoue WCAG 2.5.5 et la checklist mobile de l'écosystème. Au-dessus de `lg` le
+ * pointeur est précis, et remonter la densité du bureau changerait le rendu de tous les
+ * produits qui prennent cette coquille — une décision d'esthétique, pas d'accessibilité.
+ *
+ * ⚠️ **Écrit en CSS et NON en `py-3 lg:py-2` dans les gabarits, et cette version-là a été
+ * livrée puis reprise.** Un utilitaire Tailwind n'existe que s'il apparaît dans le contenu
+ * SCANNÉ ; les consommateurs ne mettent que `ui-bundle` dans leur `TEMPLATE_BUNDLES`, donc les
+ * gabarits d'ici ne sont pas scannés. Mesuré chez un consommateur le 2026-09-03 : `.py-3`
+ * existait (utilisé ailleurs dans SES gabarits) mais `.lg\:py-2` **était absent** — le
+ * relèvement s'appliquait donc au bureau AUSSI, exactement l'effet qu'on voulait éviter, et
+ * en silence.
+ *
+ * La leçon est la même que pour `.admin-logo-*` juste au-dessus : **dans un bundle, le CSS se
+ * livre en CSS.** Un utilitaire dépend de la configuration du consommateur ; une règle écrite
+ * ne dépend de rien.
+ */
+.admin-touch-row {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+/* La bascule du menu de compte, plus serrée : elle vit dans un en-tête de 56 px. */
+.admin-touch-tight {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+}
+
+/*
+ * La sortie (`partials/_logout_form.html.twig`) est le BOUTON d'un formulaire POST, avec
+ * l'apparence du lien qu'il remplace. Tailwind 4 rend à un bouton le curseur par défaut ; dans
+ * le menu de compte, il prend la ligne entière, comme les liens voisins.
+ */
+.admin-logout {
+    cursor: pointer;
+}
+
+.admin-logout-row {
+    width: 100%;
+    text-align: start;
+}
+
+.panel,
+.form-panel,
+.admin-record__steps {
+    @apply bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm;
+    padding: var(--density-panel-p);
+}
+
+/*
+ * ⚠️ **A panel had NO padding in the default density** — reported by a cegeta review on
+ * 2026-09-23: not one `.panel` of its customer space had any. `--density-panel-p` was declared
+ * for all three densities, and only cozy and compact applied it (`tokens.css`); comfortable
+ * relied on each template writing its own `p-*`, and a template that did not rendered its text
+ * against the border.
+ *
+ * The padding is written HERE, before the utilities, and that is the point: a `p-*` utility on
+ * the element still wins (utilities come after components), so `panel p-4` keeps its 16 px and
+ * nothing that already chose a padding moves.
+ *
+ * ⚠️ **A panel that hosts a table stays flush**: its rows carry their own padding
+ * (`.dt-layout-row` is `px-4 py-3`, a cell has its `px-*`) and its borders run edge to edge.
+ * Padding the panel would double the gutter and inset every rule line. `:where()` keeps the
+ * exemption at the weight of `.panel` alone, so a `p-*` utility still overrides it. A flush
+ * panel of another shape (a header strip, a calendar grid) says so with `p-0`.
+ */
+:is(.panel, .form-panel, .admin-record__steps):where(.dt-container, :has(> table, > .dt-container)) {
+    padding: 0;
+}
+
+/*
+ * La coquille des quatre pages d'AUTHENTIFICATION — et le seul endroit du thème qui doit
+ * défiler tout seul.
+ *
+ * ⚠️ **Le défaut corrigé (2026-09-06) : sur une fenêtre basse, les boutons étaient
+ * inatteignables.** Deux causes se cumulaient, et il fallait les deux pour que ça casse :
+ *
+ * 1. `<html class="fixed-html">` — que la base de ce bundle posait alors sur TOUTE page ; seul
+ *    le layout la pose depuis 1.23.1 — est là pour le layout d'administration, qui gère son
+ *    propre défilement dans ses colonnes. Les projets la traduisent par `max-height: 100vh;
+ *    overflow-y: hidden`. La page ne défilait donc pas.
+ * 2. La carte était centrée par `justify-content: center`. ⚠️ **C'est le piège classique du
+ *    centrage en flexbox** : quand l'enfant dépasse, il dépasse des DEUX côtés, et le
+ *    dépassement du HAUT n'est pas atteignable — aucun défilement ne remonte avant le bord de
+ *    départ d'un conteneur. Même dans une zone défilante, le haut de la carte reste coupé.
+ *
+ * ⚠️ Le correctif tient en deux décisions. La coquille devient sa PROPRE zone de défilement
+ * (`overflow-y: auto`), ce qui la rend indépendante de ce que `fixed-html` fait au document —
+ * donc valable dans tous les projets, quels que soient leurs réglages. Et le centrage passe par
+ * `margin: auto` sur l'enfant plutôt que par `justify-content` : `margin: auto` centre quand il
+ * reste de la place et se réduit à zéro quand il n'y en a plus, ce qui laisse la totalité du
+ * contenu accessible au défilement.
+ *
+ * ⚠️ `100dvh` et non `100vh` : sur mobile, `100vh` compte la barre d'adresse comme si elle
+ * n'existait pas, et ampute la hauteur utile de la valeur exacte qu'on cherche à mesurer.
+ * `100vh` reste en repli pour les navigateurs qui ignorent l'unité dynamique.
+ */
+.auth-shell {
+    @apply flex flex-col items-center px-4 py-12;
+
+    max-height: 100vh;
+    max-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-y: auto;
+}
+
+/*
+ * ⚠️ `margin-block: auto` sur les enfants DIRECTS — c'est ce qui remplace `justify-center`.
+ * Posé sur la coquille, il ne centrerait rien ; posé ici, il répartit l'espace restant au-dessus
+ * et au-dessous, et disparaît dès que le contenu réclame toute la hauteur.
+ */
+.auth-shell > * {
+    margin-block: auto;
+    flex-shrink: 0;
+}
+
+/* All buttons share a consistent accent focus ring; `focus-visible:outline-none`
+ * suppresses the browser's native `outline: auto` ring, which Chrome renders
+ * as a two-tone blue + white halo on dark backgrounds.
+ * No `ring-offset` on purpose — a white offset would re-introduce a light gap
+ * in dark mode.
+ *
+ * ⚠️ The hover is accent-700, not 500 (since 1.20.2): white on accent-500 measured 4.47 for
+ * indigo, 4.23 violet, 3.67 rose, 2.77 sky, 2.54 emerald, 2.49 teal and 2.15 amber — every
+ * accent below AA while the pointer is on the label. 500 stays the focus ring. */
+.btn-primary {
+    @apply inline-flex items-center gap-2 rounded-lg bg-accent-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500;
+}
+
+.btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-400 dark:hover:border-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500;
+}
+
+/*
+ * The three semantic buttons, each at the lightest step that holds AA (4.5:1) in EVERY state.
+ * Measured on 2026-09-23 (WCAG relative luminance, Tailwind 3.4 palette):
+ *
+ *   .btn-warning  white on amber-500 2.15, hover amber-400 1.67
+ *                 → amber-950 text on the SAME amber: 6.97, hover 8.97
+ *   .btn-success  white on emerald-600 3.77, hover emerald-500 2.54
+ *                 → white on emerald-700 5.48, hover emerald-800 7.68
+ *   .btn-danger   white on red-600 4.83, but hover red-500 3.76
+ *                 → hover red-700 6.47, resting colour untouched
+ *
+ * ⚠️ **The hover goes DARKER on danger and success, as on `.btn-primary`.** A white label
+ * on a ramp whose resting step is the lightest that passes has nowhere lighter to go: a
+ * hover one step up is by construction below the threshold, and a label is read while the
+ * pointer is on it.
+ *
+ * ⚠️ **Warning keeps its amber and changes its ink.** No amber step carries white text before
+ * 700, which is brown, and a warning button that stops looking amber no longer reads as a
+ * warning. Dark text on amber is the usual answer for the same reason, and dark ink only
+ * gains from a lighter background, so this hover stays lighter.
+ *
+ * `Tests/Unit/SemanticContrastTest` reads these rules, not a copy of them: a class changing
+ * its step here is measured on the step it now renders.
+ */
+.btn-danger {
+    @apply inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500;
+}
+
+.btn-warning {
+    @apply inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400;
+}
+
+/* `emerald` et non `green` : c'est la couleur de `.badge-active` juste en dessous, et celle de
+ * l'action « Activer » des tableaux (`text-emerald-600`). Une action porte la même couleur
+ * partout où elle apparaît — un « Activer » vert dans un menu de ligne et gris sur la fiche
+ * de la même entité se lit comme deux actions différentes. */
+.btn-success {
+    @apply inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500;
+}
+
+/* Every `.badge-*` is `whitespace-nowrap`: a badge is a label, never a paragraph. Without it, a
+ * badge sitting next to a `truncate` label in a flex row is squeezed and wraps "Site client"
+ * over two lines — a pill two lines high. Only `.badge` had the rule, and screens write the
+ * variant alone (an enum's `badgeClass()`), so no badge on a detail page was protected. */
+.badge-active {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-800;
+}
+
+/* Muted is not illegible: slate-500 on slate-100 measured 4.34 and slate-400 on slate-700
+ * 4.04 (2026-09-23). An "inactive" badge is a label someone reads, not a disabled control,
+ * so the WCAG exemption for inactive components does not cover it. One step darker in
+ * light (6.92), one lighter in dark (6.97); `.badge-neutral` stays the stronger grey. */
+.badge-inactive {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 ring-slate-200 dark:ring-slate-600;
+}
+
+/*
+ * Les quatre variantes que `active` / `inactive` ne couvrent pas.
+ *
+ * ⚠️ Elles ne sont pas un ajout de confort : un projet consommateur écrivait déjà
+ * `badge-warning` pour un équipement « à remplacer », et cette classe n'existait nulle part —
+ * donc un `<span>` en texte nu au milieu d'une fiche stylée, sans que rien ne lève. Une
+ * machine à états à neuf états (work orders) rendait le manque intenable.
+ *
+ * Les palettes sont celles des boutons homologues — `.btn-warning` est `amber`, `.btn-danger`
+ * est `red` — pour qu'un ÉTAT et l'ACTION qui y mène portent la même couleur. C'est la règle
+ * « couleurs et icônes » des checklists, appliquée aux badges.
+ */
+.badge-info {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400 ring-sky-200 dark:ring-sky-800;
+}
+
+.badge-warning {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 ring-amber-200 dark:ring-amber-800;
+}
+
+/*
+ * Les trois dernières, ajoutées le 2026-09-06 — et le motif est EXACTEMENT celui décrit
+ * quatre classes plus haut.
+ *
+ * ⚠️ Un projet consommateur écrivait `badge-success` dans ONZE énumérations, `badge-violet` et
+ * `badge-accent` dans une douzième, et aucune des trois n'existait : des `<span>` nus au milieu
+ * de fiches stylées, sans que rien ne lève. La famille `.badge-*` était incomplète, et
+ * l'incomplétude d'une famille se paie chez ceux qui l'utilisent.
+ *
+ * ⚠️ **Le défaut ne se voyait que sur les FICHES.** Les tables passent par le rendu JavaScript
+ * du datatable-bundle, qui a sa propre palette et fonctionne : une même valeur portait donc une
+ * pastille dans la liste et rien du tout sur la fiche.
+ *
+ * `badge-success` est le vert d'`.badge-active` — c'est délibéré : « actif » et « réussi »
+ * partagent une couleur dans tous les produits, et deux verts différents pour deux idées
+ * voisines se liraient comme une erreur.
+ */
+.badge-success {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 ring-emerald-200 dark:ring-emerald-800;
+}
+
+.badge-violet {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 ring-violet-200 dark:ring-violet-800;
+}
+
+.badge-accent {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 ring-accent-200 dark:ring-accent-800;
+}
+
+/*
+ * Les blocs d'alerte — un avertissement qui RESTE sur la page.
+ *
+ * Le bundle publiait `.badge-*` (une pastille dans une ligne) et le partial `_toasts` (un
+ * message éphémère), et rien entre les deux. Or un état durable — « cet espace est fermé »,
+ * « cette facture est en litige » — n'est ni l'un ni l'autre : il doit rester visible tant que
+ * l'état dure.
+ *
+ * Les trois produits l'écrivaient donc chacun en Tailwind inline, et l'un d'eux a écrit
+ * `class="alert-warning"` en croyant la classe fournie : elle n'existait nulle part, la
+ * bannière s'affichait **sans aucune mise en forme**, et le test qui la gardait
+ * (`assertSelectorExists('.alert-warning')`) passait très bien. Écrire une classe ne la
+ * dessine pas — c'est la même leçon que les quatre variantes de badge, au même endroit.
+ *
+ * `flex items-start gap-3` : l'icône est réservée comme pour les boutons, donc
+ * `<i class="fa-solid fa-triangle-exclamation"></i> <span>…</span>` suffit. `items-start` et
+ * non `items-center`, parce qu'un message d'alerte tient souvent sur deux lignes et que
+ * l'icône doit rester à hauteur de la PREMIÈRE.
+ *
+ * La palette est celle des `.badge-*` correspondants : une même cause porte la même couleur
+ * partout où elle apparaît.
+ */
+.alert-info {
+    @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-sky-50 dark:bg-sky-950 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300;
+}
+
+.alert-success {
+    @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300;
+}
+
+.alert-warning {
+    @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300;
+}
+
+.alert-danger {
+    @apply flex items-start gap-3 rounded-lg border p-4 text-sm bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300;
+}
+
+.badge-danger {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 ring-red-200 dark:ring-red-800;
+}
+
+/* Le gris SOUTENU, à distinguer d'`inactive` : « en pause » n'est pas « désactivé ». */
+.badge-neutral {
+    @apply whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 ring-slate-300 dark:ring-slate-500;
+}
+
+.form-panel {
+    @apply p-6 sm:p-8;
+}
+
+.form-grid > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 1.25rem 0;
+}
+
+.form-field > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0.375rem 0;
+}
+
+.form-label {
+    @apply block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+}
+
+/*
+ * Le marqueur d'obligation.
+ *
+ * ⚠️ Symfony pose la classe `required` sur le label d'un champ obligatoire, et c'est tout ce
+ * qu'il fait : une classe que rien ne dessine ne dessine RIEN. Sans cette règle, un formulaire
+ * n'annonce pas ce qu'il exige, et l'utilisateur l'apprend en le soumettant. Vu sur tous les
+ * formulaires d'un projet consommateur le 2026-08-26 — `class="form-label required"` dans le
+ * DOM, `content: none` en style calculé.
+ *
+ * Le marqueur est ici plutôt que dans un gabarit parce que la classe l'est aussi : celui qui
+ * publie `.form-label` publie ce qui va avec.
+ *
+ * ⚠️ **Its ink is measured, like any text** (`SemanticContrastTest`). It was `red-500` in both
+ * themes: 3.76 on a white panel, 3.44 on the page, 3.89 on a dark panel — below AA everywhere.
+ * `red-600` passes on a panel (4.83) and not on the page (4.41), where a filter bar puts its
+ * labels; `red-700` holds 5.91 or more on both. The dark theme needs its own step, since a
+ * darker red only loses contrast on slate: `red-400`, 5.29 on a dark panel. These are the two
+ * steps `.form-error` already uses, so the marker and the message a refused field shows are
+ * the same red.
+ */
+.form-label.required::after {
+    @apply text-red-700;
+    content: '*';
+    margin-inline-start: 0.125rem;
+}
+
+.dark .form-label.required::after {
+    @apply text-red-400;
+}
+
+.form-control {
+    @apply w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none transition-colors focus:border-transparent focus:ring-2 focus:ring-accent-500;
+}
+
+/* ⚠️ **A disabled or read-only field reads as one** (1.50): drawn like an editable field — same white, same ink —
+ * it invited a typing the browser then refused without a word (a code locked once created). Written after
+ * `.form-control` so it wins at equal specificity. The grey text keeps 4.5:1 on its background in both themes. */
+.form-control:disabled,
+.form-control[readonly] {
+    @apply bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 cursor-not-allowed;
+}
+
+/* ⚠️ **iOS ZOOME sur tout champ de moins de 16 px**, à chaque mise au point — comportement
+ * natif de Safari, pas un réglage. `.form-control` est en `text-sm` (14 px), donc chaque
+ * champ de `/app` et `/admin` faisait sauter la page et laissait l'utilisateur à un niveau de
+ * zoom qu'il devait défaire à la main. Signalé par cegeta le 2026-09-08.
+ *
+ * ⚠️ **Ciblé sur `pointer: coarse`, et non appliqué partout.** Le zoom n'arrive que sur un
+ * appareil tactile ; passer les 14 px à 16 px sur tous les écrans changerait la densité de
+ * chaque formulaire des trois produits pour corriger un défaut qui ne s'y produit pas. La
+ * requête média dit exactement où le défaut existe.
+ *
+ * ⚠️ **…and below `lg` as well (2026-09-23).** `pointer: coarse` alone left the rule invisible
+ * to every check made in a narrowed desktop window or an emulator with a fine pointer — a
+ * review measured 14 px at 360 px and could not tell the fix existed. The mobile width is the
+ * same `lg` step the touch targets below use, so a phone-sized layout gets phone-sized fields
+ * whatever the pointer says, and the desktop density — the reason for the 14 px — is kept.
+ *
+ * ⚠️ **`input.` / `select.` / `textarea.` and not the bare class**: one element more of
+ * specificity than a `text-sm` utility, so a template that writes `form-control text-sm`
+ * cannot bring the zoom back. The header search field is in the list for the same reason — it
+ * is an `<input>` like any other, and Safari zooms on it too.
+ *
+ * ⚠️ **`select.form-select` too (2026-09-23)**: the class only carried a `min-height`, so a
+ * `<select class="form-select text-sm">` stayed at 14 px and Safari zoomed on it.
+ *
+ * ⚠️ `16px` en dur et non `text-base` : Tailwind pourrait recalculer `text-base` selon
+ * l'échelle de police du compte (`--font-scale`), et une échelle « petite » ramènerait sous
+ * les 16 px — donc rétablirait le zoom, pour les seuls comptes qui ont choisi de petits
+ * caractères. Le seuil de Safari est absolu, la valeur doit l'être aussi. */
+@media (pointer: coarse), (max-width: 1023px) {
+    .form-control,
+    input.form-control,
+    .form-control[type="text"],
+    select.form-control,
+    select.form-select,
+    textarea.form-control,
+    input.admin-search-input {
+        font-size: 16px;
+    }
+}
+
+/* When a checkbox is rendered inside a `_erp_lines_collection` cell the
+ * partial blindly applies `.form-control` — the default width:100% turns
+ * the box into a stretched rectangle. Restore native checkbox sizing. */
+.form-control[type="checkbox"] {
+    @apply w-auto h-4 p-0 align-middle;
+}
+
+/* Native <select> keep `appearance: auto`, so
+ * the browser paints its OWN focus border (light → looks white in dark
+ * mode) on top of the `.form-control` accent ring; text inputs don't.
+ * Neutralise the native chrome so a focused select shows only the accent
+ * ring (parity with inputs), and re-inject a CSS chevron for the arrow. */
+select.form-control {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2394a3b8' stroke-width='1.75'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-size: 1.1em 1.1em;
+}
+
+/* ⚠️ **A list box has no drop-down arrow.** A `<select multiple>`, or one whose `size` shows
+ * more than one row, renders its options in place: the chevron above painted an arrow over
+ * the first option that opened nothing, and `pr-9` kept a gutter for it. One attribute of
+ * specificity above `select.form-control`, so the reset wins whatever the order.
+ * `size="0"` and `size="1"` are the drop-down itself and keep the chevron. */
+select.form-control[multiple],
+select.form-control[size]:not([size="0"], [size="1"]) {
+    @apply pr-3;
+    background-image: none;
+}
+
+.form-control-error {
+    @apply border-red-300 ring-1 ring-red-100 focus:ring-red-500;
+}
+
+.form-error {
+    @apply text-xs text-red-700 dark:text-red-400;
+}
+
+.form-actions {
+    @apply flex flex-wrap items-center gap-3 border-t border-slate-200 dark:border-slate-700 pt-5;
+}
+
+/* The new password and its confirmation are two rows of the form like any other: the same 20 px as
+   `.form-grid` between them (audit of 2026-12-06 — 12 px here, 20 px around, read as a misalignment). */
+.password-repeat-grid {
+    @apply grid grid-cols-1 gap-5;
+}
+
+.role-choice-grid {
+    @apply grid grid-cols-1 gap-2 sm:grid-cols-3;
+}
+
+.role-choice-item {
+    @apply block;
+}
+
+.role-choice-input {
+    @apply sr-only;
+}
+
+.role-choice-label {
+    @apply block rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors min-h-[58px];
+}
+
+.role-choice-input:checked + .role-choice-label {
+    @apply border-accent-300 dark:border-accent-600 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300;
+}
+
+.role-choice-input:focus-visible + .role-choice-label {
+    @apply ring-2 ring-accent-500 ring-offset-1;
+}
+
+/* ── Help text ─────────────────────────────────────────── */
+.form-help {
+    @apply mt-0 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed;
+}
+
+/* Font Awesome impose `line-height: 1` à ses icônes — 12px ici — alors que le texte d'aide est
+ * en `leading-relaxed`, soit 19,5px. `items-start` alignant les deux boîtes par le HAUT, le
+ * centre de l'icône se retrouve (19,5 − 12) / 2 = 3,75px AU-DESSUS du centre de la première
+ * ligne : mesuré à l'écran, l'icône flottait visiblement trop haut. Le décalage la repose
+ * dessus (écart résiduel 0,25px).
+ *
+ * ⚠️ Pas `items-center` sur le parent : le texte d'aide passe sur plusieurs lignes, et le
+ * centrage porterait alors sur le BLOC — l'icône descendrait au milieu du paragraphe. Le
+ * décalage, lui, reste juste quel que soit le nombre de lignes.
+ *
+ * ⚠️ Corollaire pour les gabarits : ne rien ajouter sur l'icône elle-même. Un `mt-0.5` posé à
+ * la main pour compenser le même défaut s'AJOUTE à ce décalage et la fait passer trop bas. */
+.form-help i {
+    @apply relative top-1;
+}
+
+/* ── Fieldset sections ─────────────────────────────────── */
+.form-fieldset {
+    @apply relative rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 px-5 pt-6 pb-5;
+    /* Override the UA stylesheet's `min-width: min-content` on
+     * <fieldset> — without it, a child with `min-width: 1000px`
+     * (e.g. the ERP lines table inside `_erp_lines_collection`)
+     * forces the fieldset to grow past its parent and breaks the
+     * `max-w-5xl` layout, causing horizontal overflow on mobile. */
+    min-width: 0;
+}
+
+.form-fieldset > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 1.25rem 0;
+}
+
+.form-fieldset > legend {
+    @apply px-2 -ml-1 text-[11px] font-semibold uppercase tracking-widest text-accent-600 dark:text-accent-400;
+}
+
+/* ── Toggle switch (CheckboxType) ──────────────────────── */
+.form-field-checkbox > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0.25rem 0;
+}
+
+.toggle-row {
+    @apply inline-flex items-center gap-3 cursor-pointer select-none;
+}
+
+.toggle-switch {
+    @apply relative inline-flex h-6 w-11 flex-shrink-0 items-center;
+}
+
+.toggle-switch-input {
+    @apply sr-only;
+}
+
+.toggle-switch-track {
+    @apply pointer-events-none absolute inset-0 rounded-full bg-slate-300 dark:bg-slate-600 transition-colors;
+}
+
+.toggle-switch-track::after {
+    content: '';
+    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform;
+}
+
+.toggle-switch-input:checked + .toggle-switch-track {
+    @apply bg-accent-600;
+}
+
+.toggle-switch-input:checked + .toggle-switch-track::after {
+    transform: translateX(1.25rem);
+}
+
+.toggle-switch-input:focus-visible + .toggle-switch-track {
+    @apply ring-2 ring-accent-500 ring-offset-1 dark:ring-offset-slate-800;
+}
+
+/* ⚠️ **A locked switch reads as one**, like `.form-control:disabled` (1.50): drawn like a live switch, the channels a
+ * product always sends (cegeta's account-security notifications) looked adjustable, and the click did nothing. The
+ * whole row is the target, so it refuses the pointer too. */
+.toggle-switch-input:disabled + .toggle-switch-track {
+    @apply opacity-50 cursor-not-allowed;
+}
+
+.toggle-row:has(.toggle-switch-input:disabled),
+.toggle-switch:has(.toggle-switch-input:disabled) {
+    @apply cursor-not-allowed;
+}
+
+.toggle-label {
+    @apply text-sm font-medium text-slate-700 dark:text-slate-200;
+}
+
+/* ── Dropzone (FileType) ───────────────────────────────── */
+.dropzone-area {
+    @apply relative block rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 px-6 py-8 text-center transition-colors cursor-pointer;
+}
+
+.dropzone-area:hover {
+    @apply border-accent-400 bg-accent-50/40 dark:border-accent-500 dark:bg-accent-900/20;
+}
+
+.dropzone-area.is-dragging {
+    @apply border-accent-500 bg-accent-50 dark:bg-accent-900/30;
+}
+
+.dropzone-area-error {
+    @apply border-red-300 bg-red-50/60 dark:border-red-700 dark:bg-red-900/20;
+}
+
+.dropzone-input {
+    @apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
+}
+
+.dropzone-body {
+    @apply flex flex-col items-center gap-2 pointer-events-none;
+}
+
+.dropzone-icon {
+    @apply flex h-12 w-12 items-center justify-center rounded-full bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-300 text-xl;
+}
+
+.dropzone-text {
+    @apply text-sm text-slate-600 dark:text-slate-300;
+}
+
+.dropzone-text > :not([hidden]) ~ :not([hidden]) {
+    margin-block: 0.125rem 0;
+}
+
+.dropzone-primary {
+    @apply block font-medium text-slate-900 dark:text-slate-100;
+}
+
+.dropzone-secondary {
+    @apply block text-xs text-accent-600 dark:text-accent-400 underline;
+}
+
+.dropzone-preview {
+    @apply flex items-center gap-4 text-left;
+}
+
+.dropzone-preview-img {
+    @apply w-16 h-16 rounded-lg object-cover border border-slate-200 dark:border-slate-700;
+}
+
+.dropzone-preview-meta {
+    @apply flex-1 min-w-0;
+}
+
+.dropzone-preview-name {
+    @apply text-sm font-medium text-slate-900 dark:text-slate-100 truncate;
+}
+
+.dropzone-preview-size {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+.dropzone-clear {
+    @apply relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors;
+}
+
+/* ── Avatar upload variant ─────────────────────────────── */
+.avatar-upload {
+    @apply flex items-center gap-5;
+}
+
+.avatar-upload-preview {
+    @apply relative w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-xl font-bold bg-accent-100 dark:bg-accent-900/40 text-accent-600 dark:text-accent-300 ring-2 ring-slate-200 dark:ring-slate-700 flex-shrink-0;
+}
+
+.avatar-upload-preview img {
+    @apply w-full h-full object-cover;
+}
+
+.avatar-upload-dropzone {
+    @apply relative flex-1 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-left transition-colors cursor-pointer;
+}
+
+.avatar-upload-dropzone:hover {
+    @apply border-accent-400 bg-accent-50/40 dark:border-accent-500 dark:bg-accent-900/20;
+}
+
+.avatar-upload-dropzone.is-dragging {
+    @apply border-accent-500 bg-accent-50 dark:bg-accent-900/30;
+}
+
+.avatar-upload-input {
+    @apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
+}
+
+.avatar-upload-label {
+    @apply flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200 pointer-events-none;
+}
+
+.avatar-upload-label i {
+    @apply text-accent-500 dark:text-accent-300;
+}
+
+/* ── Color picker (TextType with attr.type=color) ──────── */
+.color-picker {
+    @apply flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 transition-colors;
+}
+
+.color-picker:hover {
+    @apply border-accent-300 dark:border-accent-500;
+}
+
+.color-picker-native {
+    @apply w-12 h-12 rounded-lg border-2 border-slate-200 dark:border-slate-600 cursor-pointer bg-transparent p-0;
+    flex-shrink: 0;
+}
+
+.color-picker-native::-webkit-color-swatch-wrapper {
+    padding: 2px;
+    border-radius: 0.375rem;
+}
+
+.color-picker-native::-webkit-color-swatch {
+    border: 0;
+    border-radius: 0.25rem;
+}
+
+.color-picker-native::-moz-color-swatch {
+    border: 0;
+    border-radius: 0.25rem;
+}
+
+.color-picker-hex {
+    @apply font-mono text-sm uppercase text-slate-700 dark:text-slate-200 font-semibold tracking-wide;
+}
+
+/* Le champ grandit avec ce qu'on y écrit : `field-sizing: content` fait le travail, et
+   `resize-none` retire alors la poignée, devenue inutile. `max-h` borne la croissance —
+   sans elle, un message long pousse le bouton d'envoi hors de l'écran. */
+textarea {
+    @apply resize-none overflow-y-auto min-h-[3rem] max-h-[24rem];
+    field-sizing: content;
+}
+
+/* ⚠️ `rows` devient la hauteur MINIMALE. `field-sizing: content` dimensionne le champ sur son
+   contenu : vide, il ne faisait qu'une ligne, quel que soit `rows` — un champ de description
+   prenait l'allure d'un champ court (cereezer, 2026-09-30, sur les trois produits). Le champ
+   garde sa croissance au-delà. `lh` est supporté partout où `field-sizing` l'est ; le 1rem
+   couvre le rembourrage vertical du thème. */
+textarea[rows="2"] { min-height: calc(2lh + 1rem); }
+textarea[rows="3"] { min-height: calc(3lh + 1rem); }
+textarea[rows="4"] { min-height: calc(4lh + 1rem); }
+textarea[rows="5"] { min-height: calc(5lh + 1rem); }
+textarea[rows="6"] { min-height: calc(6lh + 1rem); }
+textarea[rows="8"] { min-height: calc(8lh + 1rem); }
+textarea[rows="10"] { min-height: calc(10lh + 1rem); }
+
+/* ⚠️ LE REPLI, et il n'est pas décoratif : `field-sizing` n'est pas implémenté partout.
+   Là où il manque, la règle ci-dessus laissait un champ figé à 3 rem ET sans poignée —
+   c'est-à-dire moins utilisable qu'un `textarea` par défaut. La poignée revient donc
+   exactement là où l'agrandissement automatique n'a pas lieu, et nulle part ailleurs.
+
+   Signalé par cegeta le 2026-09-07. Le défaut touchait les trois produits, et il ne se
+   voyait pas depuis un navigateur qui implémente la propriété. */
+@supports not (field-sizing: content) {
     textarea {
-        @apply resize-none overflow-y-auto min-h-[3rem] max-h-[24rem];
-        field-sizing: content;
+        @apply resize-y;
     }
+}
 
-    /* ⚠️ `rows` devient la hauteur MINIMALE. `field-sizing: content` dimensionne le champ sur son
-       contenu : vide, il ne faisait qu'une ligne, quel que soit `rows` — un champ de description
-       prenait l'allure d'un champ court (cereezer, 2026-09-30, sur les trois produits). Le champ
-       garde sa croissance au-delà. `lh` est supporté partout où `field-sizing` l'est ; le 1rem
-       couvre le rembourrage vertical du thème. */
-    textarea[rows="2"] { min-height: calc(2lh + 1rem); }
-    textarea[rows="3"] { min-height: calc(3lh + 1rem); }
-    textarea[rows="4"] { min-height: calc(4lh + 1rem); }
-    textarea[rows="5"] { min-height: calc(5lh + 1rem); }
-    textarea[rows="6"] { min-height: calc(6lh + 1rem); }
-    textarea[rows="8"] { min-height: calc(8lh + 1rem); }
-    textarea[rows="10"] { min-height: calc(10lh + 1rem); }
+.popup-impersonate {
+    top: unset;
+    bottom: 20px;
+    right: unset;
+    left: calc(100vw - 65px);
+    transition: all .3s linear;
 
-    /* ⚠️ LE REPLI, et il n'est pas décoratif : `field-sizing` n'est pas implémenté partout.
-       Là où il manque, la règle ci-dessus laissait un champ figé à 3 rem ET sans poignée —
-       c'est-à-dire moins utilisable qu'un `textarea` par défaut. La poignée revient donc
-       exactement là où l'agrandissement automatique n'a pas lieu, et nulle part ailleurs.
-
-       Signalé par cegeta le 2026-09-07. Le défaut touchait les trois produits, et il ne se
-       voyait pas depuis un navigateur qui implémente la propriété. */
-    @supports not (field-sizing: content) {
-        textarea {
-            @apply resize-y;
-        }
+    &:hover {
+        left: calc(100vw - 300px);
     }
+}
 
-    .popup-impersonate {
-        top: unset;
-        bottom: 20px;
-        right: unset;
-        left: calc(100vw - 65px);
-        transition: all .3s linear;
+.span-role-permission-role {
+    margin-top: -15px;
+    margin-right: -15px;
+    margin-bottom: 8px;
+}
 
-        &:hover {
-            left: calc(100vw - 300px);
-        }
+.badge {
+    white-space: nowrap;
+}
+
+.delivery-planning-sidebar-dropzone {
+    height: calc(100% - 50px);
+}
+
+/* Agencement des BL dans le planning : piloté par le parent
+ * pour qu-un drag&drop entre sidebar et tournée n-impose pas
+ * un re-rendu côté JS (cf. delivery--planning controller qui
+ * déplace le <li> tel quel). */
+.delivery-planning-sidebar-dropzone > .delivery-planning-item {
+    @apply block;
+}
+
+.delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__number,
+.delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__address,
+.delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__date {
+    @apply block;
+}
+
+.delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__date {
+    @apply text-[10px] mt-0.5;
+}
+
+.delivery-planning-tour-dropzone > .delivery-planning-item {
+    @apply flex items-center gap-2;
+}
+
+.delivery-planning-tour-dropzone > .delivery-planning-item > .delivery-planning-item__address {
+    @apply flex-1;
+}
+
+.delivery-planning-tour-dropzone > .delivery-planning-item > .delivery-planning-item__date {
+    @apply text-[10px] whitespace-nowrap;
+}
+
+/* Le compteur d'une entrée de menu (`NavItem::$badge`, 1.25), poussé au bout de la ligne. */
+.admin-nav-badge {
+    @apply ml-auto rounded-full bg-accent-500 px-2 text-xs font-semibold text-white;
+    line-height: 1.25rem;
+}
+
+/* L'entrée qui ouvre un nouvel onglet (1.27) : la flèche, discrète, au bout de la ligne. */
+.admin-nav-new-tab {
+    @apply ml-auto text-xs opacity-60;
+}
+
+/*
+ * La messagerie (`@Admin/inbox/_layout.html.twig`, 1.25) : les dossiers en pilules, puis deux
+ * volets dans un même panneau — la liste, le message ouvert.
+ *
+ * ⚠️ Écrite en CSS, comme `.admin-touch-row` : les gabarits du bundle ne sont pas scannés par
+ * tous les consommateurs, et un `lg:grid-cols-…` qui n'existerait que là manquerait en silence.
+ * Même raison pour `.admin-sr` (masqué à l'écran, lu par un lecteur d'écran), plutôt que
+ * l'utilitaire `sr-only` : le compteur du menu s'en sert aussi.
+ *
+ * ⚠️ **Un volet à la fois sous 1024 px** (`data-inbox-pane`) : la liste quand aucun message
+ * n'est ouvert, le message sinon, avec un bouton de retour que le bureau n'affiche pas.
+ */
+.admin-inbox {
+    display: grid;
+    gap: 1rem;
+}
+
+.admin-inbox__folders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.admin-inbox__folder {
+    @apply inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 px-3 text-sm text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700;
+    min-height: 2.75rem;
+}
+
+.admin-inbox__folder[aria-current='page'] {
+    @apply border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300;
+}
+
+.admin-inbox__count {
+    @apply rounded-full bg-slate-200 dark:bg-slate-700 px-2 text-xs font-semibold text-slate-700 dark:text-slate-200;
+}
+
+/*
+ * Les volets tiennent dans l'écran (1.28.1) : la page ne défile pas, la liste et le message
+ * défilent chacun chez eux. `--admin-inbox-top` est la hauteur de ce qui les précède — mesurée
+ * par `ui--inbox`, 16rem sans JavaScript. Sans cette borne, une liste chargée au défilement
+ * allongeait la page entière, et le message ouvert partait avec elle.
+ */
+.admin-inbox__panes {
+    @apply overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100vh - var(--admin-inbox-top, 16rem));
+    height: calc(100dvh - var(--admin-inbox-top, 16rem));
+    min-height: 20rem;
+}
+
+.admin-inbox__list,
+.admin-inbox__reader {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.admin-inbox__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-inbox__item {
+    @apply grid gap-x-3 gap-y-1 border-b border-l-4 border-b-slate-100 dark:border-b-slate-700 border-l-transparent px-4 py-3 text-sm transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.admin-inbox__item[aria-current='true'] {
+    @apply border-l-accent-500 bg-accent-50 dark:bg-accent-900/30;
+}
+
+.admin-inbox__sender {
+    @apply flex items-center gap-2 truncate font-medium text-slate-800 dark:text-slate-100;
+}
+
+.admin-inbox__item.is-unread .admin-inbox__sender {
+    @apply font-semibold;
+}
+
+.admin-inbox__dot {
+    @apply inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500;
+}
+
+.admin-inbox__date {
+    @apply whitespace-nowrap text-xs text-slate-500 dark:text-slate-400;
+}
+
+.admin-inbox__excerpt {
+    @apply line-clamp-2 text-slate-600 dark:text-slate-300;
+    grid-column: 1 / -1;
+}
+
+.admin-inbox__status {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.admin-inbox__empty,
+.admin-inbox__placeholder {
+    @apply p-8 text-center text-sm text-slate-500 dark:text-slate-400;
+}
+
+.admin-inbox__placeholder {
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+}
+
+/* Le lien des messages plus anciens (1.28), que `ui--inbox` suit dès qu'il entre à l'écran. */
+.admin-inbox__more {
+    @apply p-4 text-center;
+}
+
+.admin-inbox__more[aria-busy='true'] {
+    @apply opacity-60;
+}
+
+.admin-inbox__head {
+    @apply grid gap-3 border-b border-slate-200 dark:border-slate-700 p-4;
+}
+
+.admin-inbox__nav,
+.admin-inbox__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.admin-inbox__from {
+    display: grid;
+    gap: 0.125rem;
+}
+
+.admin-inbox__name {
+    @apply text-lg font-semibold text-slate-900 dark:text-slate-100;
+}
+
+.admin-inbox__email {
+    @apply text-sm text-accent-700 dark:text-accent-300 hover:underline;
+}
+
+.admin-inbox__body {
+    @apply p-4;
+}
+
+.admin-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 1023.98px) {
+    .admin-inbox[data-inbox-pane='reader'] .admin-inbox__list,
+    .admin-inbox[data-inbox-pane='list'] .admin-inbox__reader {
+        display: none;
     }
+}
 
-    .span-role-permission-role {
-        margin-top: -15px;
-        margin-right: -15px;
-        margin-bottom: 8px;
-    }
-
-    .badge {
-        white-space: nowrap;
-    }
-
-    .delivery-planning-sidebar-dropzone {
-        height: calc(100% - 50px);
-    }
-
-    /* Agencement des BL dans le planning : piloté par le parent
-     * pour qu-un drag&drop entre sidebar et tournée n-impose pas
-     * un re-rendu côté JS (cf. delivery--planning controller qui
-     * déplace le <li> tel quel). */
-    .delivery-planning-sidebar-dropzone > .delivery-planning-item {
-        @apply block;
-    }
-
-    .delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__number,
-    .delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__address,
-    .delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__date {
-        @apply block;
-    }
-
-    .delivery-planning-sidebar-dropzone > .delivery-planning-item > .delivery-planning-item__date {
-        @apply text-[10px] mt-0.5;
-    }
-
-    .delivery-planning-tour-dropzone > .delivery-planning-item {
-        @apply flex items-center gap-2;
-    }
-
-    .delivery-planning-tour-dropzone > .delivery-planning-item > .delivery-planning-item__address {
-        @apply flex-1;
-    }
-
-    .delivery-planning-tour-dropzone > .delivery-planning-item > .delivery-planning-item__date {
-        @apply text-[10px] whitespace-nowrap;
-    }
-
-    /* Le compteur d'une entrée de menu (`NavItem::$badge`, 1.25), poussé au bout de la ligne. */
-    .admin-nav-badge {
-        @apply ml-auto rounded-full bg-accent-500 px-2 text-xs font-semibold text-white;
-        line-height: 1.25rem;
-    }
-
-    /* L'entrée qui ouvre un nouvel onglet (1.27) : la flèche, discrète, au bout de la ligne. */
-    .admin-nav-new-tab {
-        @apply ml-auto text-xs opacity-60;
-    }
-
-    /*
-     * La messagerie (`@Admin/inbox/_layout.html.twig`, 1.25) : les dossiers en pilules, puis deux
-     * volets dans un même panneau — la liste, le message ouvert.
-     *
-     * ⚠️ Écrite en CSS, comme `.admin-touch-row` : les gabarits du bundle ne sont pas scannés par
-     * tous les consommateurs, et un `lg:grid-cols-…` qui n'existerait que là manquerait en silence.
-     * Même raison pour `.admin-sr` (masqué à l'écran, lu par un lecteur d'écran), plutôt que
-     * l'utilitaire `sr-only` : le compteur du menu s'en sert aussi.
-     *
-     * ⚠️ **Un volet à la fois sous 1024 px** (`data-inbox-pane`) : la liste quand aucun message
-     * n'est ouvert, le message sinon, avec un bouton de retour que le bureau n'affiche pas.
-     */
-    .admin-inbox {
-        display: grid;
-        gap: 1rem;
-    }
-
-    .admin-inbox__folders {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-
-    .admin-inbox__folder {
-        @apply inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 px-3 text-sm text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700;
-        min-height: 2.75rem;
-    }
-
-    .admin-inbox__folder[aria-current='page'] {
-        @apply border-accent-300 dark:border-accent-700 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-300;
-    }
-
-    .admin-inbox__count {
-        @apply rounded-full bg-slate-200 dark:bg-slate-700 px-2 text-xs font-semibold text-slate-700 dark:text-slate-200;
-    }
-
-    /*
-     * Les volets tiennent dans l'écran (1.28.1) : la page ne défile pas, la liste et le message
-     * défilent chacun chez eux. `--admin-inbox-top` est la hauteur de ce qui les précède — mesurée
-     * par `ui--inbox`, 16rem sans JavaScript. Sans cette borne, une liste chargée au défilement
-     * allongeait la page entière, et le message ouvert partait avec elle.
-     */
-    .admin-inbox__panes {
-        @apply overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm;
-        display: grid;
-        grid-template-rows: minmax(0, 1fr);
-        height: calc(100vh - var(--admin-inbox-top, 16rem));
-        height: calc(100dvh - var(--admin-inbox-top, 16rem));
-        min-height: 20rem;
-    }
-
-    .admin-inbox__list,
-    .admin-inbox__reader {
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-
-    .admin-inbox__items {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .admin-inbox__item {
-        @apply grid gap-x-3 gap-y-1 border-b border-l-4 border-b-slate-100 dark:border-b-slate-700 border-l-transparent px-4 py-3 text-sm transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40;
+@media (min-width: 640px) {
+    .admin-inbox__head {
         grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .admin-inbox__item[aria-current='true'] {
-        @apply border-l-accent-500 bg-accent-50 dark:bg-accent-900/30;
-    }
-
-    .admin-inbox__sender {
-        @apply flex items-center gap-2 truncate font-medium text-slate-800 dark:text-slate-100;
-    }
-
-    .admin-inbox__item.is-unread .admin-inbox__sender {
-        @apply font-semibold;
-    }
-
-    .admin-inbox__dot {
-        @apply inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500;
-    }
-
-    .admin-inbox__date {
-        @apply whitespace-nowrap text-xs text-slate-500 dark:text-slate-400;
-    }
-
-    .admin-inbox__excerpt {
-        @apply line-clamp-2 text-slate-600 dark:text-slate-300;
+    .admin-inbox__nav {
         grid-column: 1 / -1;
     }
+}
 
-    .admin-inbox__status {
-        grid-column: 1 / -1;
-        justify-self: start;
+@media (min-width: 1024px) {
+    .admin-inbox__panes {
+        grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
     }
 
-    .admin-inbox__empty,
-    .admin-inbox__placeholder {
-        @apply p-8 text-center text-sm text-slate-500 dark:text-slate-400;
+    .admin-inbox__list {
+        @apply border-r border-slate-200 dark:border-slate-700;
     }
 
-    .admin-inbox__placeholder {
-        display: grid;
-        place-items: center;
-        min-height: 100%;
-    }
-
-    /* Le lien des messages plus anciens (1.28), que `ui--inbox` suit dès qu'il entre à l'écran. */
-    .admin-inbox__more {
-        @apply p-4 text-center;
-    }
-
-    .admin-inbox__more[aria-busy='true'] {
-        @apply opacity-60;
-    }
-
-    .admin-inbox__head {
-        @apply grid gap-3 border-b border-slate-200 dark:border-slate-700 p-4;
-    }
-
-    .admin-inbox__nav,
-    .admin-inbox__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        gap: 0.5rem;
-    }
-
-    .admin-inbox__from {
-        display: grid;
-        gap: 0.125rem;
-    }
-
-    .admin-inbox__name {
-        @apply text-lg font-semibold text-slate-900 dark:text-slate-100;
-    }
-
-    .admin-inbox__email {
-        @apply text-sm text-accent-700 dark:text-accent-300 hover:underline;
-    }
-
-    .admin-inbox__body {
-        @apply p-4;
-    }
-
-    .admin-sr {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-    }
-
-    @media (max-width: 1023.98px) {
-        .admin-inbox[data-inbox-pane='reader'] .admin-inbox__list,
-        .admin-inbox[data-inbox-pane='list'] .admin-inbox__reader {
-            display: none;
-        }
-    }
-
-    @media (min-width: 640px) {
-        .admin-inbox__head {
-            grid-template-columns: minmax(0, 1fr) auto;
-        }
-
-        .admin-inbox__nav {
-            grid-column: 1 / -1;
-        }
-    }
-
-    @media (min-width: 1024px) {
-        .admin-inbox__panes {
-            grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
-        }
-
-        .admin-inbox__list {
-            @apply border-r border-slate-200 dark:border-slate-700;
-        }
-
-        .admin-inbox__back {
-            display: none;
-        }
-    }
-
-    /*
-     * LA FICHE D'UN ENREGISTREMENT (1.35) — `@Admin/record/_page.html.twig` et ses macros.
-     *
-     * Une fiche se lit en trois temps : QUI (l'en-tête — avatar, nom, pastilles, une ligne de méta,
-     * les actions), OÙ EN EST-ON (une bande de chiffres, des étapes, quand la fiche en a), puis le
-     * DÉTAIL — le contenu à gauche, une colonne de propriétés à droite. Motif relevé dans les
-     * concepts Metronic (CRM · Company, Store · Customer details) et redessiné dans ce thème.
-     *
-     * ⚠️ **Écrit en classes du bundle, jamais en utilitaires dans ses gabarits** : un utilitaire
-     * n'existe que si le consommateur l'a dans son contenu scanné (la leçon de `.admin-touch-row`).
-     *
-     * ⚠️ **Les deux colonnes ne s'ouvrent qu'à 1280 px.** Entre 1024 et 1280, la barre latérale de la
-     * coquille ne laisse au contenu que ~720 px : une colonne de 20rem y écraserait le texte. En
-     * dessous, la colonne passe AVANT le contenu (`--aside-first`, le défaut : l'identité d'abord)
-     * ou après, et ses propriétés au-delà de la sixième se replient derrière un bouton.
-     */
-    .admin-record {
-        @apply flex flex-col gap-6;
-    }
-
-    .admin-record__header {
-        @apply flex flex-wrap items-start justify-between gap-4;
-    }
-
-    .admin-record__identity {
-        @apply flex min-w-0 items-center gap-4;
-        flex: 1 1 18rem;
-    }
-
-    /* Le couple de `.badge-accent` (700 sur 50, 400 sur 900/30), mesuré par `AccentContrastTest`. */
-    .admin-record__avatar {
-        @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-lg font-bold text-accent-700 dark:bg-accent-900/30 dark:text-accent-400;
-    }
-
-    .admin-record__avatar--round {
-        @apply rounded-full;
-    }
-
-    .admin-record__avatar-image {
-        @apply h-full w-full rounded-[inherit] object-cover;
-    }
-
-    .admin-record__heading {
-        @apply min-w-0;
-    }
-
-    .admin-record__title-row {
-        @apply flex flex-wrap items-center gap-x-3 gap-y-1;
-    }
-
-    /* `anywhere` : le nom d'un seul mot très long (l'item « limite ») ne pousse pas la page en largeur. */
-    .admin-record__title {
-        @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
-        overflow-wrap: anywhere;
-    }
-
-    .admin-record__title--mono {
-        @apply font-mono text-xl;
-    }
-
-    .admin-record__meta {
-        @apply mt-1 flex flex-wrap items-center gap-y-1 text-sm text-slate-500 dark:text-slate-400;
-    }
-
-    /*
-     * Le point entre deux éléments de la méta. ⚠️ `inline-block` : dans un lien, un pseudo-élément en
-     * ligne hériterait du soulignement au survol, et le point serait souligné avec le nom.
-     */
-    .admin-record__meta > * + *::before {
-        @apply mx-2 text-slate-300 dark:text-slate-600;
-        content: '·';
-        display: inline-block;
-    }
-
-    .admin-record__meta a {
-        @apply font-medium text-slate-600 hover:text-accent-700 dark:text-slate-300 dark:hover:text-accent-400;
-    }
-
-    .admin-record__actions {
-        @apply flex flex-wrap items-center gap-2;
-    }
-
-    /* Une bande de chiffres, ou les repères d'un aperçu : des cartes qui remplissent leur rangée. */
-    .admin-record__stats {
-        @apply flex flex-wrap gap-3;
-    }
-
-    .admin-record__stat {
-        @apply flex min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800;
-        flex: 1 1 8.5rem;
-    }
-
-    .admin-record__stat-label {
-        @apply text-xs font-medium text-slate-500 dark:text-slate-400;
-    }
-
-    /* `break-word` et non `anywhere` : une date ne se coupe qu'à défaut de tenir (« 02/05/202 5 »). */
-    .admin-record__stat-value {
-        @apply text-xl font-bold text-slate-900 dark:text-slate-100;
-        font-variant-numeric: tabular-nums;
-        overflow-wrap: break-word;
-    }
-
-    .admin-record__stat-value--danger {
-        @apply text-red-700 dark:text-red-400;
-    }
-
-    .admin-record__stat-value--success {
-        @apply text-emerald-700 dark:text-emerald-400;
-    }
-
-    .admin-record__stat-hint {
-        @apply text-xs text-slate-500 dark:text-slate-400;
-    }
-
-    /* Les décimales d'un montant, en retrait — slate-500 et non 400 : c'est encore du texte, AA. */
-    .admin-record__decimals {
-        @apply font-semibold text-slate-500 dark:text-slate-400;
-    }
-
-    .admin-record__trend {
-        @apply inline-flex w-fit max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium;
-    }
-
-    .admin-record__trend--up {
-        @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400;
-    }
-
-    .admin-record__trend--down {
-        @apply bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400;
-    }
-
-    .admin-record__trend--flat {
-        @apply bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300;
-    }
-
-    .admin-record__progress {
-        @apply mt-1 block h-1.5 w-full overflow-hidden rounded-full border-0 bg-slate-200 dark:bg-slate-700;
-        appearance: none;
-    }
-
-    .admin-record__progress::-webkit-progress-bar {
-        background: transparent;
-    }
-
-    .admin-record__progress::-webkit-progress-value {
-        @apply rounded-full;
-        background-color: rgb(var(--accent-500));
-    }
-
-    .admin-record__progress::-moz-progress-bar {
-        @apply rounded-full;
-        background-color: rgb(var(--accent-500));
-    }
-
-    /* Les étapes d'un statut qui avance — une barre par étape, l'heure du passage dessous. */
-    .admin-record__steps {
-        @apply panel px-4 py-4 sm:px-6;
-    }
-
-    .admin-record__steps-caption {
-        @apply mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100;
-    }
-
-    .admin-record__steps-list {
-        @apply m-0 grid list-none gap-1.5 p-0;
-        grid-auto-columns: minmax(0, 1fr);
-        grid-auto-flow: column;
-    }
-
-    .admin-record__step {
-        @apply flex min-w-0 flex-col gap-1.5;
-    }
-
-    .admin-record__step-bar {
-        @apply block h-1.5 rounded-full bg-slate-200 dark:bg-slate-700;
-    }
-
-    .admin-record__step--done .admin-record__step-bar {
-        background-color: var(--admin-step-color, theme('colors.emerald.600'));
-    }
-
-    .admin-record__step--current .admin-record__step-bar {
-        background-image: linear-gradient(90deg, var(--admin-step-color, rgb(var(--accent-600))) 0 50%, transparent 50%);
-    }
-
-    .admin-record__step--warning .admin-record__step-bar {
-        background-image: linear-gradient(90deg, theme('colors.amber.500') 0 50%, transparent 50%);
-    }
-
-    .admin-record__step--danger .admin-record__step-bar {
-        background-image: linear-gradient(90deg, theme('colors.red.600') 0 50%, transparent 50%);
-    }
-
-    .admin-record__step-label {
-        @apply flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400;
-    }
-
-    .admin-record__step-label > span {
-        @apply truncate;
-    }
-
-    .admin-record__step--done .admin-record__step-label {
-        @apply text-slate-900 dark:text-slate-100;
-    }
-
-    .admin-record__step--done .admin-record__step-label > i {
-        @apply text-emerald-600 dark:text-emerald-400;
-    }
-
-    .admin-record__step--current .admin-record__step-label {
-        @apply text-accent-700 dark:text-accent-400;
-    }
-
-    .admin-record__step--warning .admin-record__step-label {
-        @apply text-amber-700 dark:text-amber-400;
-    }
-
-    .admin-record__step--danger .admin-record__step-label {
-        @apply text-red-700 dark:text-red-400;
-    }
-
-    .admin-record__step-hint {
-        @apply truncate text-xs text-slate-500 dark:text-slate-400;
-        font-variant-numeric: tabular-nums;
-    }
-
-    /*
-     * Les onglets d'une fiche : des LIENS (`?tab=`), partageables et sans JavaScript.
-     *
-     * ⚠️ Le filet du bas est une ombre portée vers l'intérieur, pas une bordure : la barre défile en
-     * largeur sur un téléphone, et un onglet qui chevauche une bordure par une marge négative serait
-     * rogné par ce défilement — 1 px de défilement vertical en prime.
-     */
-    .admin-record__tabs {
-        @apply flex gap-1 overflow-x-auto;
-        box-shadow: inset 0 -1px 0 theme('colors.slate.200');
-        scrollbar-width: none;
-    }
-
-    .dark .admin-record__tabs {
-        box-shadow: inset 0 -1px 0 theme('colors.slate.700');
-    }
-
-    .admin-record__tabs::-webkit-scrollbar {
+    .admin-inbox__back {
         display: none;
-    }
-
-    .admin-record__tab {
-        @apply inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100;
-        min-height: 2.75rem;
-    }
-
-    .admin-record__tab[aria-current='page'] {
-        @apply border-accent-500 text-accent-700 dark:text-accent-400;
-    }
-
-    .admin-record__tab-count {
-        @apply rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .admin-record__tab[aria-current='page'] .admin-record__tab-count {
-        @apply bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400;
-    }
-
-    .admin-record__body {
-        @apply grid grid-cols-1 items-start gap-6;
-    }
-
-    .admin-record__main,
-    .admin-record__aside {
-        @apply flex min-w-0 flex-col gap-6;
-    }
-
-    .admin-record__body--aside-first .admin-record__aside {
-        order: -1;
-    }
-
-    /*
-     * La fiche dans l'aperçu d'une liste (jul6art/datatable-bundle ≥ 2.13 pose `data-preview-active`
-     * sur ce qu'il affiche) : un panneau de 28rem, donc une seule colonne quelle que soit la largeur
-     * de l'écran — la règle à deux colonnes de 1280 px ne voit que la fenêtre.
-     */
-    .admin-record[data-preview-active] .admin-record__body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    /*
-     * L'espacement d'une colonne est son `gap`, et lui seul. Un panneau rendu par sous-requête
-     * (`render(controller(…))`) arrive avec le `mt-6` qu'il porte sur une fiche empilée : en plus du
-     * gap, il doublait l'écart (vu sur une fiche de cereezer, son historique). Deux
-     * classes, pour passer devant l'utilitaire seul.
-     */
-    .admin-record .admin-record__main > *,
-    .admin-record .admin-record__aside > * {
-        margin-top: 0;
-        margin-bottom: 0;
-    }
-
-    /* La colonne de propriétés : icône, libellé, valeur. Elle remplace la grille `dl` à deux colonnes. */
-    /*
-     * ⚠️ Une requête de CONTENEUR, pas d'écran : la même liste vit dans le contenu (800 px, libellé à
-     * côté de la valeur) et dans la colonne de 20rem (libellé AU-DESSUS) — à côté, un emplacement
-     * « Site / Atelier 3 / Étagère » s'y coupait en huit lignes. Voir la règle `@container` en fin de
-     * fichier.
-     */
-    .admin-record__properties {
-        @apply min-w-0;
-        container-type: inline-size;
-    }
-
-    .admin-record__props {
-        @apply m-0 flex flex-col;
-    }
-
-    .admin-record__prop {
-        @apply grid gap-x-3 py-1.5 text-sm;
-        grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr);
-    }
-
-    .admin-record__prop > dt {
-        @apply flex items-start gap-2 text-slate-500 dark:text-slate-400;
-    }
-
-    .admin-record__prop > dt > i {
-        @apply mt-0.5 w-4 shrink-0 text-center text-slate-400 dark:text-slate-500;
-    }
-
-    .admin-record__prop > dd {
-        @apply m-0 min-w-0 text-slate-900 dark:text-slate-100;
-        overflow-wrap: anywhere;
-    }
-
-    .admin-record__props-extra.hidden {
-        display: none;
-    }
-
-    .admin-record__props-toggle {
-        @apply mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:text-accent-800 dark:text-accent-400 dark:hover:text-accent-300;
-        min-height: 2.75rem;
-    }
-
-    .admin-record__props-toggle > i {
-        @apply text-xs transition-transform;
-    }
-
-    /* Un journal vertical : un point par évènement, le fil entre deux. */
-    .admin-record__timeline {
-        @apply m-0 flex list-none flex-col p-0;
-    }
-
-    .admin-record__event {
-        @apply relative pb-4 pl-6;
-    }
-
-    .admin-record__event:last-child {
-        @apply pb-0;
-    }
-
-    .admin-record__event::before {
-        @apply absolute bottom-0 w-0.5 bg-slate-200 dark:bg-slate-700;
-        content: '';
-        left: 5px;
-        top: 1rem;
-    }
-
-    .admin-record__event:last-child::before {
-        display: none;
-    }
-
-    .admin-record__event-dot {
-        @apply absolute left-0 top-1 h-3 w-3 rounded-full bg-slate-300 ring-2 ring-white dark:bg-slate-600 dark:ring-slate-800;
-    }
-
-    .admin-record__event--done .admin-record__event-dot {
-        @apply bg-emerald-600 dark:bg-emerald-500;
-    }
-
-    .admin-record__event--current .admin-record__event-dot {
-        @apply bg-accent-600 ring-4 ring-accent-100 dark:bg-accent-500 dark:ring-accent-900/40;
-    }
-
-    .admin-record__event-title {
-        @apply m-0 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-900 dark:text-slate-100;
-    }
-
-    .admin-record__event--todo .admin-record__event-title {
-        @apply font-medium text-slate-500 dark:text-slate-400;
-    }
-
-    .admin-record__event-time {
-        @apply text-xs font-normal text-slate-500 dark:text-slate-400;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .admin-record__event-text {
-        @apply m-0 text-xs text-slate-600 dark:text-slate-300;
-    }
-
-    /*
-     * Le menu ⋯ d'une fiche (`@Admin/partials/_actions_dropdown.html.twig`, 1.35) — remonté de superp
-     * et de trading-bot, qui en portaient chacun une copie.
-     */
-    .admin-dropdown {
-        @apply relative inline-block text-left;
-    }
-
-    .admin-dropdown__chevron {
-        @apply ml-1 text-xs;
-    }
-
-    .admin-dropdown__menu {
-        @apply absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-3rem)] rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800;
-    }
-
-    .admin-dropdown__menu.hidden {
-        display: none;
-    }
-
-    .admin-dropdown__list {
-        @apply m-0 list-none p-0 text-sm;
-    }
-
-    .admin-dropdown__item {
-        @apply flex w-full items-center gap-2 px-4 py-2 text-left text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700;
-        min-height: 2.75rem;
-    }
-
-    .admin-dropdown__item > i {
-        @apply w-4 shrink-0 text-center text-slate-400;
-    }
-
-    .admin-dropdown__item--danger {
-        @apply text-red-700 dark:text-red-400;
-    }
-
-    .admin-dropdown__item--danger > i {
-        @apply text-red-600 dark:text-red-400;
-    }
-
-    /* Les tons d'une transition (`tone`), les couples de `.badge-success` et `.badge-accent`. */
-    .admin-dropdown__item--success,
-    .admin-dropdown__item--success > i {
-        @apply text-emerald-700 dark:text-emerald-400;
-    }
-
-    .admin-dropdown__item--accent,
-    .admin-dropdown__item--accent > i {
-        @apply text-accent-700 dark:text-accent-400;
-    }
-
-    .admin-dropdown__divider {
-        @apply my-1 border-t border-slate-100 dark:border-slate-700;
-    }
-
-    @media (max-width: 767.98px) {
-        /* Sur un téléphone, une ligne de résumé dit l'étape ; sept libellés tronqués ne diraient rien. */
-        .admin-record__step-label,
-        .admin-record__step-hint {
-            display: none;
-        }
-    }
-
-    @media (min-width: 768px) {
-        .admin-record__steps-caption {
-            display: none;
-        }
-    }
-
-    @media (max-width: 639.98px) {
-        /* L'action principale au pouce : les boutons prennent la largeur, le menu ⋯ garde la sienne. */
-        .admin-record__actions {
-            width: 100%;
-        }
-
-        .admin-record__actions > a,
-        .admin-record__actions > button,
-        .admin-record__actions > form {
-            flex: 1 1 auto;
-            justify-content: center;
-        }
-
-        .admin-record__actions > form > button {
-            justify-content: center;
-            width: 100%;
-        }
-
-        /* En haut, pas au milieu : un nom sur six lignes laissait l'avatar flotter à mi-hauteur. */
-        .admin-record__identity {
-            @apply items-start;
-        }
-
-        .admin-record__avatar {
-            @apply h-12 w-12 text-base;
-        }
-
-        .admin-record__title {
-            @apply text-xl;
-        }
-
-        /* Une ligne par élément : un point en tête de ligne après un retour ne sépare plus rien. */
-        .admin-record__meta {
-            @apply flex-col items-start;
-        }
-
-        .admin-record__meta > * + *::before {
-            display: none;
-        }
-
-        /* Deux chiffres par rangée : la valeur et son retrait raccourcis pour tenir une date entière. */
-        .admin-record__stat {
-            @apply px-3 py-2.5;
-        }
-
-        .admin-record__stat-value {
-            @apply text-lg;
-        }
-
-    }
-
-    @media (min-width: 1280px) {
-        .admin-record__body--with-aside {
-            grid-template-columns: minmax(0, 1fr) 20rem;
-        }
-
-        .admin-record__body--aside-first .admin-record__aside {
-            order: 0;
-        }
-
-        /* Les deux colonnes ouvertes, tout tient : les propriétés repliées reviennent, le bouton part. */
-        .admin-record__props-extra.hidden {
-            display: flex;
-        }
-
-        .admin-record__props-toggle {
-            display: none;
-        }
-    }
-
-    @media (min-width: 1024px) {
-        .admin-record__tab,
-        .admin-dropdown__item {
-            min-height: 0;
-        }
-
-        .admin-record__tab {
-            @apply py-2.5;
-        }
-
-        .admin-dropdown__item {
-            @apply py-2;
-        }
     }
 }
 
 /*
- * Les densités de BUREAU des deux classes ci-dessus. Hors `@layer components` à dessein : une
- * media query dans une couche dépend de l'ordre de cascade que l'application choisit, et le
- * relèvement mobile doit être celui qui cède, jamais l'inverse.
+ * LA FICHE D'UN ENREGISTREMENT (1.35) — `@Admin/record/_page.html.twig` et ses macros.
+ *
+ * Une fiche se lit en trois temps : QUI (l'en-tête — avatar, nom, pastilles, une ligne de méta,
+ * les actions), OÙ EN EST-ON (une bande de chiffres, des étapes, quand la fiche en a), puis le
+ * DÉTAIL — le contenu à gauche, une colonne de propriétés à droite. Motif relevé dans les
+ * concepts Metronic (CRM · Company, Store · Customer details) et redessiné dans ce thème.
+ *
+ * ⚠️ **Écrit en classes du bundle, jamais en utilitaires dans ses gabarits** : un utilitaire
+ * n'existe que si le consommateur l'a dans son contenu scanné (la leçon de `.admin-touch-row`).
+ *
+ * ⚠️ **Les deux colonnes ne s'ouvrent qu'à 1280 px.** Entre 1024 et 1280, la barre latérale de la
+ * coquille ne laisse au contenu que ~720 px : une colonne de 20rem y écraserait le texte. En
+ * dessous, la colonne passe AVANT le contenu (`--aside-first`, le défaut : l'identité d'abord)
+ * ou après, et ses propriétés au-delà de la sixième se replient derrière un bouton.
+ */
+.admin-record {
+    @apply flex flex-col gap-6;
+}
+
+.admin-record__header {
+    @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+.admin-record__identity {
+    @apply flex min-w-0 items-center gap-4;
+    flex: 1 1 18rem;
+}
+
+/* Le couple de `.badge-accent` (700 sur 50, 400 sur 900/30), mesuré par `AccentContrastTest`. */
+.admin-record__avatar {
+    @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-lg font-bold text-accent-700 dark:bg-accent-900/30 dark:text-accent-400;
+}
+
+.admin-record__avatar--round {
+    @apply rounded-full;
+}
+
+.admin-record__avatar-image {
+    @apply h-full w-full rounded-[inherit] object-cover;
+}
+
+.admin-record__heading {
+    @apply min-w-0;
+}
+
+.admin-record__title-row {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-1;
+}
+
+/* `anywhere` : le nom d'un seul mot très long (l'item « limite ») ne pousse pas la page en largeur. */
+.admin-record__title {
+    @apply text-2xl font-bold text-slate-900 dark:text-slate-100;
+    overflow-wrap: anywhere;
+}
+
+.admin-record__title--mono {
+    @apply font-mono text-xl;
+}
+
+.admin-record__meta {
+    @apply mt-1 flex flex-wrap items-center gap-y-1 text-sm text-slate-500 dark:text-slate-400;
+}
+
+/*
+ * Le point entre deux éléments de la méta. ⚠️ `inline-block` : dans un lien, un pseudo-élément en
+ * ligne hériterait du soulignement au survol, et le point serait souligné avec le nom.
+ */
+.admin-record__meta > * + *::before {
+    @apply mx-2 text-slate-300;
+    content: '·';
+    display: inline-block;
+}
+
+.dark .admin-record__meta > * + *::before {
+    @apply text-slate-600;
+}
+
+.admin-record__meta a {
+    @apply font-medium text-slate-600 hover:text-accent-700 dark:text-slate-300 dark:hover:text-accent-400;
+}
+
+.admin-record__actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+/* Une bande de chiffres, ou les repères d'un aperçu : des cartes qui remplissent leur rangée. */
+.admin-record__stats {
+    @apply flex flex-wrap gap-3;
+}
+
+.admin-record__stat {
+    @apply flex min-w-0 flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800;
+    flex: 1 1 8.5rem;
+}
+
+.admin-record__stat-label {
+    @apply text-xs font-medium text-slate-500 dark:text-slate-400;
+}
+
+/* `break-word` et non `anywhere` : une date ne se coupe qu'à défaut de tenir (« 02/05/202 5 »). */
+.admin-record__stat-value {
+    @apply text-xl font-bold text-slate-900 dark:text-slate-100;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+}
+
+.admin-record__stat-value--danger {
+    @apply text-red-700 dark:text-red-400;
+}
+
+.admin-record__stat-value--success {
+    @apply text-emerald-700 dark:text-emerald-400;
+}
+
+.admin-record__stat-hint {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
+/* Les décimales d'un montant, en retrait — slate-500 et non 400 : c'est encore du texte, AA. */
+.admin-record__decimals {
+    @apply font-semibold text-slate-500 dark:text-slate-400;
+}
+
+.admin-record__trend {
+    @apply inline-flex w-fit max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium;
+}
+
+.admin-record__trend--up {
+    @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400;
+}
+
+.admin-record__trend--down {
+    @apply bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400;
+}
+
+.admin-record__trend--flat {
+    @apply bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300;
+}
+
+.admin-record__progress {
+    @apply mt-1 block h-1.5 w-full overflow-hidden rounded-full border-0 bg-slate-200 dark:bg-slate-700;
+    appearance: none;
+}
+
+.admin-record__progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+.admin-record__progress::-webkit-progress-value {
+    @apply rounded-full;
+    background-color: rgb(var(--accent-500));
+}
+
+.admin-record__progress::-moz-progress-bar {
+    @apply rounded-full;
+    background-color: rgb(var(--accent-500));
+}
+
+/* Les étapes d'un statut qui avance — une barre par étape, l'heure du passage dessous. */
+.admin-record__steps {
+    @apply px-4 py-4 sm:px-6;
+}
+
+.admin-record__steps-caption {
+    @apply mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100;
+}
+
+.admin-record__steps-list {
+    @apply m-0 grid list-none gap-1.5 p-0;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+}
+
+.admin-record__step {
+    @apply flex min-w-0 flex-col gap-1.5;
+}
+
+.admin-record__step-bar {
+    @apply block h-1.5 rounded-full bg-slate-200 dark:bg-slate-700;
+}
+
+.admin-record__step--done .admin-record__step-bar {
+    background-color: var(--admin-step-color, theme('colors.emerald.600'));
+}
+
+.admin-record__step--current .admin-record__step-bar {
+    background-image: linear-gradient(90deg, var(--admin-step-color, rgb(var(--accent-600))) 0 50%, transparent 50%);
+}
+
+.admin-record__step--warning .admin-record__step-bar {
+    background-image: linear-gradient(90deg, theme('colors.amber.500') 0 50%, transparent 50%);
+}
+
+.admin-record__step--danger .admin-record__step-bar {
+    background-image: linear-gradient(90deg, theme('colors.red.600') 0 50%, transparent 50%);
+}
+
+.admin-record__step-label {
+    @apply flex min-w-0 items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400;
+}
+
+.admin-record__step-label > span {
+    @apply truncate;
+}
+
+.admin-record__step--done .admin-record__step-label {
+    @apply text-slate-900 dark:text-slate-100;
+}
+
+.admin-record__step--done .admin-record__step-label > i {
+    @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.admin-record__step--current .admin-record__step-label {
+    @apply text-accent-700 dark:text-accent-400;
+}
+
+.admin-record__step--warning .admin-record__step-label {
+    @apply text-amber-700 dark:text-amber-400;
+}
+
+.admin-record__step--danger .admin-record__step-label {
+    @apply text-red-700 dark:text-red-400;
+}
+
+.admin-record__step-hint {
+    @apply truncate text-xs text-slate-500 dark:text-slate-400;
+    font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Les onglets d'une fiche : des LIENS (`?tab=`), partageables et sans JavaScript.
+ *
+ * ⚠️ Le filet du bas est une ombre portée vers l'intérieur, pas une bordure : la barre défile en
+ * largeur sur un téléphone, et un onglet qui chevauche une bordure par une marge négative serait
+ * rogné par ce défilement — 1 px de défilement vertical en prime.
+ */
+.admin-record__tabs {
+    @apply flex gap-1 overflow-x-auto;
+    box-shadow: inset 0 -1px 0 theme('colors.slate.200');
+    scrollbar-width: none;
+}
+
+.dark .admin-record__tabs {
+    box-shadow: inset 0 -1px 0 theme('colors.slate.700');
+}
+
+.admin-record__tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.admin-record__tab {
+    @apply inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100;
+    min-height: 2.75rem;
+}
+
+.admin-record__tab[aria-current='page'] {
+    @apply border-accent-500 text-accent-700 dark:text-accent-400;
+}
+
+.admin-record__tab-count {
+    @apply rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-record__tab[aria-current='page'] .admin-record__tab-count {
+    @apply bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-400;
+}
+
+.admin-record__body {
+    @apply grid grid-cols-1 items-start gap-6;
+}
+
+.admin-record__main,
+.admin-record__aside {
+    @apply flex min-w-0 flex-col gap-6;
+}
+
+.admin-record__body--aside-first .admin-record__aside {
+    order: -1;
+}
+
+/*
+ * La fiche dans l'aperçu d'une liste (jul6art/datatable-bundle ≥ 2.13 pose `data-preview-active`
+ * sur ce qu'il affiche) : un panneau de 28rem, donc une seule colonne quelle que soit la largeur
+ * de l'écran — la règle à deux colonnes de 1280 px ne voit que la fenêtre.
+ */
+.admin-record[data-preview-active] .admin-record__body {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/*
+ * L'espacement d'une colonne est son `gap`, et lui seul. Un panneau rendu par sous-requête
+ * (`render(controller(…))`) arrive avec le `mt-6` qu'il porte sur une fiche empilée : en plus du
+ * gap, il doublait l'écart (vu sur une fiche de cereezer, son historique). Deux
+ * classes, pour passer devant l'utilitaire seul.
+ */
+.admin-record .admin-record__main > *,
+.admin-record .admin-record__aside > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* La colonne de propriétés : icône, libellé, valeur. Elle remplace la grille `dl` à deux colonnes. */
+/*
+ * ⚠️ Une requête de CONTENEUR, pas d'écran : la même liste vit dans le contenu (800 px, libellé à
+ * côté de la valeur) et dans la colonne de 20rem (libellé AU-DESSUS) — à côté, un emplacement
+ * « Site / Atelier 3 / Étagère » s'y coupait en huit lignes. Voir la règle `@container` en fin de
+ * fichier.
+ */
+.admin-record__properties {
+    @apply min-w-0;
+    container-type: inline-size;
+}
+
+.admin-record__props {
+    @apply m-0 flex flex-col;
+}
+
+.admin-record__prop {
+    @apply grid gap-x-3 py-1.5 text-sm;
+    grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr);
+}
+
+.admin-record__prop > dt {
+    @apply flex items-start gap-2 text-slate-500 dark:text-slate-400;
+}
+
+.admin-record__prop > dt > i {
+    @apply mt-0.5 w-4 shrink-0 text-center text-slate-400 dark:text-slate-500;
+}
+
+.admin-record__prop > dd {
+    @apply m-0 min-w-0 text-slate-900 dark:text-slate-100;
+    overflow-wrap: anywhere;
+}
+
+.admin-record__props-extra.hidden {
+    display: none;
+}
+
+.admin-record__props-toggle {
+    @apply mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:text-accent-800 dark:text-accent-400 dark:hover:text-accent-300;
+    min-height: 2.75rem;
+}
+
+.admin-record__props-toggle > i {
+    @apply text-xs transition-transform;
+}
+
+/* Un journal vertical : un point par évènement, le fil entre deux. */
+.admin-record__timeline {
+    @apply m-0 flex list-none flex-col p-0;
+}
+
+.admin-record__event {
+    @apply relative pb-4 pl-6;
+}
+
+.admin-record__event:last-child {
+    @apply pb-0;
+}
+
+.admin-record__event::before {
+    @apply absolute bottom-0 w-0.5 bg-slate-200;
+    content: '';
+    left: 5px;
+    top: 1rem;
+}
+
+.dark .admin-record__event::before {
+    @apply bg-slate-700;
+}
+
+.admin-record__event:last-child::before {
+    display: none;
+}
+
+.admin-record__event-dot {
+    @apply absolute left-0 top-1 h-3 w-3 rounded-full bg-slate-300 ring-2 ring-white dark:bg-slate-600 dark:ring-slate-800;
+}
+
+.admin-record__event--done .admin-record__event-dot {
+    @apply bg-emerald-600 dark:bg-emerald-500;
+}
+
+.admin-record__event--current .admin-record__event-dot {
+    @apply bg-accent-600 ring-4 ring-accent-100 dark:bg-accent-500 dark:ring-accent-900/40;
+}
+
+.admin-record__event-title {
+    @apply m-0 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-900 dark:text-slate-100;
+}
+
+.admin-record__event--todo .admin-record__event-title {
+    @apply font-medium text-slate-500 dark:text-slate-400;
+}
+
+.admin-record__event-time {
+    @apply text-xs font-normal text-slate-500 dark:text-slate-400;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-record__event-text {
+    @apply m-0 text-xs text-slate-600 dark:text-slate-300;
+}
+
+/*
+ * Le menu ⋯ d'une fiche (`@Admin/partials/_actions_dropdown.html.twig`, 1.35) — remonté de superp
+ * et de trading-bot, qui en portaient chacun une copie.
+ */
+.admin-dropdown {
+    @apply relative inline-block text-left;
+}
+
+.admin-dropdown__chevron {
+    @apply ml-1 text-xs;
+}
+
+.admin-dropdown__menu {
+    @apply absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-3rem)] rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800;
+}
+
+.admin-dropdown__menu.hidden {
+    display: none;
+}
+
+.admin-dropdown__list {
+    @apply m-0 list-none p-0 text-sm;
+}
+
+.admin-dropdown__item {
+    @apply flex w-full items-center gap-2 px-4 py-2 text-left text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700;
+    min-height: 2.75rem;
+}
+
+.admin-dropdown__item > i {
+    @apply w-4 shrink-0 text-center text-slate-400;
+}
+
+.admin-dropdown__item--danger {
+    @apply text-red-700 dark:text-red-400;
+}
+
+.admin-dropdown__item--danger > i {
+    @apply text-red-600 dark:text-red-400;
+}
+
+/* Les tons d'une transition (`tone`), les couples de `.badge-success` et `.badge-accent`. */
+.admin-dropdown__item--success,
+.admin-dropdown__item--success > i {
+    @apply text-emerald-700 dark:text-emerald-400;
+}
+
+.admin-dropdown__item--accent,
+.admin-dropdown__item--accent > i {
+    @apply text-accent-700 dark:text-accent-400;
+}
+
+.admin-dropdown__divider {
+    @apply my-1 border-t border-slate-100 dark:border-slate-700;
+}
+
+@media (max-width: 767.98px) {
+    /* Sur un téléphone, une ligne de résumé dit l'étape ; sept libellés tronqués ne diraient rien. */
+    .admin-record__step-label,
+    .admin-record__step-hint {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .admin-record__steps-caption {
+        display: none;
+    }
+}
+
+@media (max-width: 639.98px) {
+    /* L'action principale au pouce : les boutons prennent la largeur, le menu ⋯ garde la sienne. */
+    .admin-record__actions {
+        width: 100%;
+    }
+
+    .admin-record__actions > a,
+    .admin-record__actions > button,
+    .admin-record__actions > form {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .admin-record__actions > form > button {
+        justify-content: center;
+        width: 100%;
+    }
+
+    /* En haut, pas au milieu : un nom sur six lignes laissait l'avatar flotter à mi-hauteur. */
+    .admin-record__identity {
+        @apply items-start;
+    }
+
+    .admin-record__avatar {
+        @apply h-12 w-12 text-base;
+    }
+
+    .admin-record__title {
+        @apply text-xl;
+    }
+
+    /* Une ligne par élément : un point en tête de ligne après un retour ne sépare plus rien. */
+    .admin-record__meta {
+        @apply flex-col items-start;
+    }
+
+    .admin-record__meta > * + *::before {
+        display: none;
+    }
+
+    /* Deux chiffres par rangée : la valeur et son retrait raccourcis pour tenir une date entière. */
+    .admin-record__stat {
+        @apply px-3 py-2.5;
+    }
+
+    .admin-record__stat-value {
+        @apply text-lg;
+    }
+
+}
+
+@media (min-width: 1280px) {
+    .admin-record__body--with-aside {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+
+    .admin-record__body--aside-first .admin-record__aside {
+        order: 0;
+    }
+
+    /* Les deux colonnes ouvertes, tout tient : les propriétés repliées reviennent, le bouton part. */
+    .admin-record__props-extra.hidden {
+        display: flex;
+    }
+
+    .admin-record__props-toggle {
+        display: none;
+    }
+}
+
+@media (min-width: 1024px) {
+    .admin-record__tab,
+    .admin-dropdown__item {
+        min-height: 0;
+    }
+
+    .admin-record__tab {
+        @apply py-2.5;
+    }
+
+    .admin-dropdown__item {
+        @apply py-2;
+    }
+}
+
+/*
+ * Les densités de BUREAU des deux classes ci-dessus. Écrites APRÈS elles à dessein : à poids égal,
+ * c'est l'ordre qui tranche, et le relèvement mobile doit être celui qui cède, jamais l'inverse.
  */
 /*
  * La cible tactile des cinq boutons : 44 px sur un écran tactile.

@@ -146,7 +146,7 @@ final class SemanticContrastTest extends TestCase
     private static function rules(): array
     {
         preg_match_all(
-            '/\.((?:btn|badge|alert)-[a-z][a-z0-9-]*|form-error|form-label\.required::after)\s*\{\s*@apply\s+([^;]+);/',
+            '/(\.dark )?\.((?:btn|badge|alert)-[a-z][a-z0-9-]*|form-error|form-label\.required::after)\s*\{\s*@apply\s+([^;]+);/',
             self::components(),
             $matches,
             \PREG_SET_ORDER,
@@ -154,8 +154,16 @@ final class SemanticContrastTest extends TestCase
 
         $rules = [];
 
-        foreach ($matches as $match) {
-            $rules[$match[1]] = preg_split('/\s+/', trim($match[2]), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach ($matches as [, $dark, $rule, $applied]) {
+            $tokens = preg_split('/\s+/', trim($applied), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+
+            // A rule that ends in a pseudo-element cannot `@apply dark:…` under Tailwind 4: its dark half is a
+            // second rule, under `.dark`. Read as one, it is measured in both themes like the others.
+            if ('' !== $dark) {
+                $tokens = array_map(static fn (string $token): string => 'dark:'.$token, $tokens);
+            }
+
+            $rules[$rule] = [...$rules[$rule] ?? [], ...$tokens];
         }
 
         return $rules;
@@ -291,7 +299,7 @@ final class SemanticContrastTest extends TestCase
         $base = (string) file_get_contents(\dirname(__DIR__, 2).'/Resources/views/base.html.twig');
         self::assertSame(1, preg_match('/<body class="([^"]+)"/', $base, $body), 'The shell\'s <body> class is not found: the page surface is unknown.');
 
-        self::assertSame(1, preg_match('/\.panel\s*\{\s*@apply\s+([^;]+);/', self::components(), $panelRule), '`.panel` is not found: the card surface is unknown.');
+        self::assertSame(1, preg_match('/\n\.panel,[^{]*\{\s*@apply\s+([^;]+);/', self::components(), $panelRule), '`.panel` is not found: the card surface is unknown.');
 
         $surfaces = ['light' => [], 'dark' => []];
 

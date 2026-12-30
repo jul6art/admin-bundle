@@ -435,8 +435,8 @@ final class StylesheetTest extends TestCase
 
         self::assertStringContainsString('--density-panel-p', $css);
         self::assertMatchesRegularExpression(
-            "/\[data-density='cozy'\] \.panel:not\(\[class~='p-0'\], \.dt-container, :has\(> table, > \.dt-container\)\),\s*"
-            ."\[data-density='compact'\] \.panel:not\(\[class~='p-0'\], \.dt-container, :has\(> table, > \.dt-container\)\) \{\s*padding: var\(--density-panel-p\);/",
+            "/\[data-density='cozy'\] :is\(\.panel, \.form-panel, \.admin-record__steps\):not\(\[class~='p-0'\], \.dt-container, :has\(> table, > \.dt-container\)\),\s*"
+            ."\[data-density='compact'\] :is\(\.panel, \.form-panel, \.admin-record__steps\):not\(\[class~='p-0'\], \.dt-container, :has\(> table, > \.dt-container\)\) \{\s*padding: var\(--density-panel-p\);/",
             $css,
             'Cozy and compact must retune every panel except a flush one: a panel hosting a table '
             .'has rows that carry their own gutter, and padding it doubles that gutter.',
@@ -455,12 +455,12 @@ final class StylesheetTest extends TestCase
     {
         $css = self::withoutComments(self::components());
 
-        self::assertSame(1, preg_match('/\n    \.panel \{([^}]*)\}/', $css, $panel), '`.panel` is not found in the sheet.');
+        self::assertSame(1, preg_match('/\n\.panel,\s*\.form-panel,\s*\.admin-record__steps \{([^}]*)\}/', $css, $panel), '`.panel` is not found in the sheet.');
         self::assertMatchesRegularExpression(
             '/^\s*@apply [^;]+;\s*padding: var\(--density-panel-p\);\s*$/',
             $panel[1],
-            '`.panel` must carry the density padding itself, inside the layer — so a `p-*` utility on '
-            .'the element still wins — and declare nothing else: a `display` or a margin here would '
+            '`.panel` must carry the density padding itself, in a sheet imported before the utilities — so a '
+            .'`p-*` utility on the element still wins — and declare nothing else: a `display` or a margin here would '
             .'land on every panel of three products.',
         );
 
@@ -468,7 +468,7 @@ final class StylesheetTest extends TestCase
         self::assertGreaterThanOrEqual(1.0, (float) $token[1], 'The comfortable panel padding is the widest of the three densities.');
 
         self::assertMatchesRegularExpression(
-            '/\.panel:where\(\.dt-container, :has\(> table, > \.dt-container\)\) \{\s*padding: 0;\s*\}/',
+            '/:is\(\.panel, \.form-panel, \.admin-record__steps\):where\(\.dt-container, :has\(> table, > \.dt-container\)\) \{\s*padding: 0;\s*\}/',
             $css,
             'A panel hosting a table stays flush in the default density, at the weight of `.panel` '
             .'alone (`:where`), so a `p-*` utility still overrides the exemption.',
@@ -558,7 +558,7 @@ final class StylesheetTest extends TestCase
         self::assertStringContainsString('border-color: rgb(51 65 85)', $css);
         self::assertMatchesRegularExpression('/\[data-contrast=\'high\'\][\s\S]*?border-width: 2px/', $css);
         self::assertStringContainsString("[data-contrast='high'] .text-slate-500", $css);
-        self::assertStringContainsString(".dark[data-contrast='high'] .panel", $css);
+        self::assertStringContainsString(".dark[data-contrast='high'] :is(.panel, .form-panel, .admin-record__steps)", $css);
     }
 
     /** Les sept accents doivent tous exister : l'enum en propose sept, le CSS doit suivre. */
@@ -903,7 +903,7 @@ final class StylesheetTest extends TestCase
     {
         $css = self::withoutComments(self::components());
 
-        self::assertSame(1, preg_match('/@media \(min-width: 1280px\) \{(.*?)\n    \}\n/s', $css, $wide), 'La fiche a son palier de 1280 px.');
+        self::assertSame(1, preg_match('/@media \(min-width: 1280px\) \{(.*?)\n\}\n/s', $css, $wide), 'La fiche a son palier de 1280 px.');
         self::assertMatchesRegularExpression('/\.admin-record__body--with-aside \{\s*grid-template-columns: minmax\(0, 1fr\) 20rem;/', $wide[1]);
         self::assertMatchesRegularExpression('/\.admin-record__props-extra\.hidden \{\s*display: flex;/', $wide[1]);
         self::assertMatchesRegularExpression('/\.admin-record__props-toggle \{\s*display: none;/', $wide[1]);
@@ -953,6 +953,67 @@ final class StylesheetTest extends TestCase
         $form = (string) file_get_contents(\dirname(__DIR__, 2).'/Resources/views/partials/_appearance_form.html.twig');
         self::assertSame(1, substr_count($form, 'admin-appearance-swatch'), 'La pastille d\'une couleur.');
         self::assertSame(2, substr_count($form, 'admin-appearance-segment'), 'Un segment de la densité et un de la taille.');
+    }
+
+    /**
+     * ⚠️ **No cascade layer.** Tailwind 4 writes `@layer components` as a native CSS layer, and a rule in a layer
+     * loses to every rule outside one, whatever its weight: Select2, DataTables and Font Awesome ship plain sheets,
+     * and took their own look back on the first build (2026-12-30). The order of the imports is the cascade.
+     */
+    #[DataProvider('sheets')]
+    public function testASheetUsesNoCascadeLayer(string $sheet): void
+    {
+        self::assertDoesNotMatchRegularExpression('/@layer\b|\blayer\(/', self::withoutComments(self::sheet($sheet)));
+    }
+
+    /**
+     * ⚠️ `dark:` in a rule that ends in a pseudo-element compiles to `::after:is(.dark *)` or to a nesting the browser
+     * refuses: the rule disappears without an error, in dark mode only. Its dark half is a rule under `.dark`.
+     */
+    #[DataProvider('sheets')]
+    public function testAPseudoElementTakesItsDarkHalfFromARuleOfItsOwn(string $sheet): void
+    {
+        preg_match_all('/([^{}]*::(?:before|after|placeholder|marker|file-selector-button)[^{}]*)\{([^{}]*)\}/', self::withoutComments(self::sheet($sheet)), $rules, \PREG_SET_ORDER);
+
+        foreach ($rules as [, $selector, $declarations]) {
+            self::assertStringNotContainsString('dark:', $declarations, \sprintf('`%s` applies a `dark:` utility.', trim($selector)));
+        }
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * `@apply` takes utilities only under Tailwind 4: a class of the sheet (`@apply panel`) stops the build of every
+     * consumer, on a file in `vendor/` that none of them wrote. Same for a trailing `!important`.
+     */
+    #[DataProvider('sheets')]
+    public function testAnApplyNamesUtilitiesOnly(string $sheet): void
+    {
+        $css = self::withoutComments(self::sheet($sheet));
+        preg_match_all('/\.([a-z][\w-]*)/', (string) preg_replace('/\{[^{}]*\}/', '{}', $css), $classes);
+        preg_match_all('/@apply ([^;]+);/', $css, $applied);
+
+        foreach ($applied[1] as $utilities) {
+            self::assertStringNotContainsString('!important', $utilities);
+            self::assertSame([], array_values(array_intersect(preg_split('/\s+/', $utilities) ?: [], array_diff($classes[1], ['hidden']))), 'Applied: '.$utilities);
+        }
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function sheets(): iterable
+    {
+        foreach (glob(\dirname(__DIR__, 2).'/assets/styles/*.css') ?: [] as $sheet) {
+            yield basename($sheet) => [basename($sheet)];
+        }
+    }
+
+    private static function sheet(string $name): string
+    {
+        return (string) file_get_contents(\dirname(__DIR__, 2).'/assets/styles/'.$name);
     }
 
     private static function withoutComments(string $css): string
