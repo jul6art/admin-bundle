@@ -36,7 +36,7 @@
             }}) }}
 
                 {# ── Section : Thème ── #}
-                <fieldset class="form-fieldset space-y-5">
+                <fieldset class="form-fieldset">
                     <legend>{{ 'appearance.section.theme'|trans }}</legend>
 
                     {# Mode — preview cards #}
@@ -47,7 +47,7 @@
                                 {% set v = choice.vars.value %}
                                 <label class="cursor-pointer">
                                     {{ form_widget(choice, {attr: {class: 'sr-only peer'}}) }}
-                                    <span class="flex flex-col items-center gap-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 p-2.5 transition hover:border-slate-300 dark:hover:border-slate-600 peer-checked:border-accent-500 peer-checked:bg-accent-50 dark:peer-checked:bg-accent-900/20">
+                                    <span class="flex flex-col items-center gap-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 p-2.5 transition hover:border-slate-300 dark:hover:border-slate-600 peer-checked:border-accent-500 dark:peer-checked:border-accent-500 peer-checked:bg-accent-50 dark:peer-checked:bg-accent-900/20">
                                         <span class="relative block w-full h-14 rounded-md overflow-hidden border border-slate-200 dark:border-slate-600 {{ v == 'dark' ? 'bg-slate-900' : 'bg-white' }}">
                                             {% if v == 'system' %}<span class="absolute inset-y-0 right-0 w-1/2 bg-slate-900"></span>{% endif %}
                                             <span class="absolute top-2 left-2 right-2 h-2 rounded-sm {{ v == 'dark' ? 'bg-slate-600' : 'bg-slate-200' }}"></span>
@@ -81,7 +81,7 @@
                 </fieldset>
 
                 {# ── Section : Affichage ── #}
-                <fieldset class="form-fieldset space-y-5">
+                <fieldset class="form-fieldset">
                     <legend>{{ 'appearance.section.display'|trans }}</legend>
 
                     {# Density — segmented control #}
@@ -114,10 +114,12 @@
                 </fieldset>
 
                 {# ── Section : Accessibilité ── #}
-                <fieldset class="form-fieldset space-y-3">
+                <fieldset class="form-fieldset">
                     <legend>{{ 'appearance.section.accessibility'|trans }}</legend>
-                    {{ form_row(form.highContrast) }}
-                    {{ form_row(form.reducedMotion) }}
+                    <div class="space-y-3">
+                        {{ form_row(form.highContrast) }}
+                        {{ form_row(form.reducedMotion) }}
+                    </div>
                 </fieldset>
 
                 <div class="form-actions">
@@ -143,7 +145,7 @@
                     <span class="badge-active">{{ 'appearance.preview.badge'|trans }}</span>
                 </div>
                 {# Sans `href` : un lien d'exemple qui ne mène nulle part, sans `onclick` que la CSP refuserait. #}
-                <a class="text-accent-600 dark:text-accent-400 text-sm font-medium cursor-pointer">{{ 'appearance.preview.link'|trans }}</a>
+                <p><a class="text-accent-600 dark:text-accent-400 text-sm font-medium cursor-pointer">{{ 'appearance.preview.link'|trans }}</a></p>
 
                 {# Sample rows so the density setting is demonstrable live —
                    `table.dataTable td` is what the density CSS re-pads. #}
