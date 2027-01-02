@@ -67,7 +67,8 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-between">
+        {# Sur un téléphone, l'un sous l'autre : côte à côte, les deux se lisaient mal et se touchaient l'un pour l'autre. #}
+        <div class="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between">
             {# L'interrupteur du reste de la coquille : les jetons `.toggle-*` viennent de
                `assets/styles/components.css` de ce bundle, rien n'est emprunté au projet.
                ⚠️ `name="_remember_me"` est le contrat du pare-feu Symfony — il ne bouge pas.

@@ -626,6 +626,17 @@ final class ShellRenderingTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * Sur un téléphone, « se souvenir de moi » et « mot de passe oublié ? » passent l'un sous l'autre ; dès 640 px, ils se
+     * partagent la ligne.
+     */
+    public function testTheTwoLinksOfTheSignInStackOnAPhone(): void
+    {
+        $html = $this->render('@Admin/security/login.html.twig', self::BRANDING);
+
+        self::assertMatchesRegularExpression('/<div class="flex flex-col items-start sm:flex-row sm:items-center sm:justify-between">\s*<label[^>]*toggle-row/', $html);
+    }
+
+    /**
      * Éteint par défaut ; `login.remember_me_default` l'allume à l'ouverture de la page. C'est le
      * réglage d'une application installée sur un téléphone (PWA) : le téléphone oublie le cookie de
      * session quand l'application se ferme, et seul le cookie « se souvenir de moi » ramène le
